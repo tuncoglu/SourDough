@@ -24,7 +24,7 @@ package; a draft release goes up with `play-upload.sh`.
 | Production | 2026-10-30, at the user's explicit go: the held-back production release (full rollout, 177 countries + rest of world, notes "Initial release") was repointed from build 3 to **build 4 (3.0.1)** through the API; Play sent it for review automatically (once a review is in progress, `edits:commit` auto-sends and refuses `changesNotSentForReview`). Build 4 is also on the internal track. Waiting on Google; the earlier icon/feature-graphic/screenshot changes are in the same review round |
 | Live | 2026-10-31: build 4 (3.0.1) passed review and is **Active in production**, 178 countries/regions. Play then flagged "DEX code optimisation is below our threshold" (obfuscation 1%, needs 25%+): the release build had R8 and resource shrinking off. `plugins/withAndroidMinify.js` (in `app.json`) now sets `android.enableMinifyInReleaseBuilds` and `android.enableShrinkResourcesInReleaseBuilds`; the bundle carries `proguard.map` (Play reads it for crash deobfuscation, no separate upload). Build 5 (3.0.2, versionCode 5) is on the INTERNAL track only; not run on a device yet (no phone connected, emulator crashes). Install it from internal testing and check the bar, More, location and the starter log before promoting it to production |
 | Build 5 | 2026-10-31: tested on the phone by the user ("works fine"), then pointed at production with `~/.config/play-publisher/play-production.sh com.sourdough.optimizer 5 3.0.2 "<notes>"` (full rollout, notes replaced) and sent for review by Play. Waiting on Google; build 4 stays live until it passes |
-| Build 6 | 2026-12-24: 3.0.3 drops ACCESS_FINE_LOCATION (weather and water hardness need only a fix within a few km). Play wants a location declaration for precise location by **28 Jan 2027** or it blocks updates, so build 6 must replace build 5 in production before then. Same day: internal testing, checked on a phone by the user, then pointed at production (run 51659638972) and in Google's review; build 5 stays live until it passes. Then untick precise location in Data safety. App-level trader status (applies) published 2026-12-24 |
+| Build 6 | 2026-12-24: 3.0.3 drops ACCESS_FINE_LOCATION (weather and water hardness need only a fix within a few km). Play wants a location declaration for precise location by **28 Jan 2027** or it blocks updates, so build 6 must replace build 5 in production before then. Same day: internal testing, checked on a phone by the user, then pointed at production (run 51659638972) and **live** the same evening (178 countries). Location declaration no longer asked for. Precise location unticked in Data safety, submitted for review 2026-12-24. App-level trader status (applies) published 2026-12-24 |
 
 ## Builds
 
@@ -82,8 +82,8 @@ can be filled through the Console with browser tools.
 ## Data Safety answers
 
 - **Collects or shares user data?** Yes, only location, and only when the user allows it.
-- **Location (approximate only; precise is blocked in `app.json` since 3.0.3 (build 6), so
-  untick it in the form when that build replaces 3.0.2 on every track)**: collected, shared (with Open-Meteo for the weather
+- **Location (approximate only; precise is blocked in `app.json` since 3.0.3 (build 6);
+  unticked in the form 2026-12-24)**: collected, shared (with Open-Meteo for the weather
   and OpenStreetMap Nominatim for the place name; the developer receives nothing), optional,
   purpose **App functionality**. The app asks first and works without it.
 - **Everything else** (personal info, financial, health, messages, photos, files, contacts,
