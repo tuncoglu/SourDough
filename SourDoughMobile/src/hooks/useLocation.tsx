@@ -156,9 +156,11 @@ async function requestLocationPermission(): Promise<boolean> {
   }
 
   if (Platform.OS === 'android') {
+    // Approximate only: weather and water hardness need a fix within a few km, and Play wants a
+    // declaration for ACCESS_FINE_LOCATION (blocked in app.json).
     try {
       const granted = await PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+        PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
         {
           title: 'Location access',
           message:

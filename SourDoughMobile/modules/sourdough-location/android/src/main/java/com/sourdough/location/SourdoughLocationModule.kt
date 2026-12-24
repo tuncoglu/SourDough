@@ -78,16 +78,22 @@ class SourdoughLocationModule : Module() {
       if (lastKnown != null) {
         promise.resolve(locationToMap(lastKnown))
       } else {
-        promise.reject("ERR_LOCATION_UNAVAILABLE", "Timed out while waiting for a location fix.", null)
+        promise.reject("ERR_LOCATION_UNAVAILABLE", "Unable to get a location fix.", null)
       }
     }
 
     handler.postDelayed(timeout, 15_000)
 
-    providers.forEach { provider ->
+    // The app holds approximate location only. Before Android 12 the GPS provider refuses that,
+    // so if no provider accepted the request, answer now instead of waiting for the timeout.
+    val started = providers.count { provider ->
       runCatching {
         locationManager.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
-      }
+      }.isSuccess
+    }
+    if (started == 0) {
+      handler.removeCallbacks(timeout)
+      timeout.run()
     }
   }
 

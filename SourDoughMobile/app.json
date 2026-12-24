@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dough & Ferment",
     "slug": "sourdough-optimizer",
-    "version": "3.0.2",
+    "version": "3.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "sourdough",
@@ -13,8 +13,9 @@
     },
     "android": {
       "package": "com.sourdough.optimizer",
-      "versionCode": 5,
+      "versionCode": 6,
       "blockedPermissions": [
+        "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"

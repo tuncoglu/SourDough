@@ -24,6 +24,7 @@ package; a draft release goes up with `play-upload.sh`.
 | Production | 2026-10-30, at the user's explicit go: the held-back production release (full rollout, 177 countries + rest of world, notes "Initial release") was repointed from build 3 to **build 4 (3.0.1)** through the API; Play sent it for review automatically (once a review is in progress, `edits:commit` auto-sends and refuses `changesNotSentForReview`). Build 4 is also on the internal track. Waiting on Google; the earlier icon/feature-graphic/screenshot changes are in the same review round |
 | Live | 2026-10-31: build 4 (3.0.1) passed review and is **Active in production**, 178 countries/regions. Play then flagged "DEX code optimisation is below our threshold" (obfuscation 1%, needs 25%+): the release build had R8 and resource shrinking off. `plugins/withAndroidMinify.js` (in `app.json`) now sets `android.enableMinifyInReleaseBuilds` and `android.enableShrinkResourcesInReleaseBuilds`; the bundle carries `proguard.map` (Play reads it for crash deobfuscation, no separate upload). Build 5 (3.0.2, versionCode 5) is on the INTERNAL track only; not run on a device yet (no phone connected, emulator crashes). Install it from internal testing and check the bar, More, location and the starter log before promoting it to production |
 | Build 5 | 2026-10-31: tested on the phone by the user ("works fine"), then pointed at production with `~/.config/play-publisher/play-production.sh com.sourdough.optimizer 5 3.0.2 "<notes>"` (full rollout, notes replaced) and sent for review by Play. Waiting on Google; build 4 stays live until it passes |
+| Build 6 | 2026-12-24: 3.0.3 drops ACCESS_FINE_LOCATION (weather and water hardness need only a fix within a few km). Play wants a location declaration for precise location by **28 Jan 2027** or it blocks updates, so build 6 must replace build 5 in production before then. Uploaded to internal testing for a check on a phone first |
 
 ## Builds
 
@@ -35,7 +36,7 @@ environment on `main`). Every run waits for the owner's approval in the `product
 
 - `status`: read-only list of tracks and releases. Use it first to check the setup.
 - `upload-internal`: builds the bundle and uploads it to the internal track. Bump
-  `android.versionCode` in `app.json` (now 5) first; Play rejects a reused code.
+  `android.versionCode` in `app.json` (now 6) first; Play rejects a reused code.
 - `promote-production`: points production at a versionCode that's already uploaded, with optional
   en-GB notes. Test the build from internal testing first.
 
@@ -55,7 +56,7 @@ cd android && ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a,armea
 Signing for local builds comes from `keystore.properties` (gitignored) via
 `plugins/withAndroidSigningConfig.js`; the upload key is `~/.android-keys/sourdough-upload.jks`.
 
-Permissions in the release manifest: location (coarse and fine), internet, vibrate. The
+Permissions in the release manifest: location (coarse only since build 6), internet, vibrate. The
 template's `SYSTEM_ALERT_WINDOW` and external-storage permissions are blocked in `app.json`
 (`blockedPermissions`); the app needs none of them. `android.permission.DUMP` in the merged
 manifest only guards the AndroidX profile-installer receiver.
@@ -81,7 +82,8 @@ can be filled through the Console with browser tools.
 ## Data Safety answers
 
 - **Collects or shares user data?** Yes, only location, and only when the user allows it.
-- **Location (approximate and precise)**: collected, shared (with Open-Meteo for the weather
+- **Location (approximate only; precise is blocked in `app.json` since 3.0.3 (build 6), so
+  untick it in the form when that build replaces 3.0.2 on every track)**: collected, shared (with Open-Meteo for the weather
   and OpenStreetMap Nominatim for the place name; the developer receives nothing), optional,
   purpose **App functionality**. The app asks first and works without it.
 - **Everything else** (personal info, financial, health, messages, photos, files, contacts,
