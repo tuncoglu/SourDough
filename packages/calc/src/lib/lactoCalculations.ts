@@ -752,7 +752,7 @@ export function buildLactoTimeline(estimatedDays: number, method: FermentMethod)
   points.push({
     day: totalDays,
     label: `Day ${totalDays} — Ready for Cold Storage`,
-    description: `Safely below the ${SAFETY_PH} botulism threshold and sour enough to eat — move it to cold storage (fridge or cellar). This is not the end of the ferment: it keeps souring slowly in the cold, and postbiotic compounds (GABA, phenyl-lactic acid, indole-3-lactic acid) continue to develop for weeks. Leave it longer for a sharper, deeper sour.`,
+    description: `Safely below the ${SAFETY_PH} botulism threshold and sour enough to eat — move it to cold storage (fridge or cellar). This is not the end of the ferment: it keeps souring slowly in the cold for weeks. Leave it longer for a sharper, deeper sour.`,
   });
 
   return points;
@@ -828,9 +828,9 @@ export function lactoAdvice(
 
   // Salt level guidance — updated per 2024–2026 research
   if (saltPct < 1.5) {
-    tips.push(`⚠️ Salt is very low at ${saltPct}%. Research shows 0.8–1.5% can work (maximises probiotics & polyphenols), but the safety margin is razor-thin — enteric bacteria may not be suppressed. Consider ≥1.5% for safety.`);
+    tips.push(`⚠️ Salt is very low at ${saltPct}%. Some studies have used 0.8–1.5%, but the safety margin is razor-thin — enteric bacteria may not be suppressed. Consider ≥1.5% for safety.`);
   } else if (saltPct < 2.0) {
-    tips.push(`💡 Salt is moderate-low at ${saltPct}%. 2024 research shows 1.0–1.5% retains more polyphenols and probiotics, but below 2% requires extra care — check daily and keep everything submerged.`);
+    tips.push(`💡 Salt is moderate-low at ${saltPct}%. Below 2% needs extra care — check daily and keep everything submerged.`);
   } else if (saltPct > 5.0) {
     tips.push(`🧂 Salt is high at ${saltPct}%. Fermentation will be very slow — beneficial LAB are inhibited above 5%. In the referenced studies, 3–5% was the sweet spot for L. plantarum dominance.`);
   }

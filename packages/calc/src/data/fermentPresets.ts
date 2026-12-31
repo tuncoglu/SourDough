@@ -40,7 +40,6 @@ export const FERMENT_PRESETS: Record<string, FermentPreset> = {
       '🔬 A commercial starter culture reliably speeds the start (pH below 4.0 within a day vs ~3 days spontaneous — Müller et al. 2018). Backslopping with fully sour brine is a different thing and often a downgrade: above ~0.3% acidity it suppresses Leuconostoc mesenteroides, the initiator that builds kraut aroma, and gives poorer quality (FAO). If you backslop, use a fresh, mild brine.',
       '🔬 LAB succession: Enterobacteriaceae (hrs 0–24) → Leuconostoc mesenteroides (days 1–3) → L. plantarum (day 4+).',
     ],
-    healthNote: 'Fermented cabbage produces indole-3-lactic acid, phenyl-lactic acid & GABA — bioactive compounds linked to gut barrier integrity and anti-inflammatory effects (Wei et al. 2025).',
   },
 
   kimchi: {
@@ -64,7 +63,6 @@ export const FERMENT_PRESETS: Record<string, FermentPreset> = {
       '🔬 Reusing ripe kimchi juice is not a free speed-up: mature brine is acidic enough to suppress the Leuconostoc that should start the ferment, and it carries the previous batch\'s yeasts with it. A fresh starter culture is the reliable way to shorten the lag.',
       '🔬 Garlic selectively shapes LAB communities — it favours Leuconostoc and Lactiplantibacillus over Weissella (recent kimchi model studies).',
     ],
-    healthNote: 'Most-studied fermented vegetable globally: 11 clinical trials. Benefits include reduced body weight, alleviated IBS, lower LDL cholesterol & fasting glucose. Active UC Davis trial (NCT07435831, 2026).',
   },
 
   'dill-pickles': {
@@ -110,7 +108,6 @@ export const FERMENT_PRESETS: Record<string, FermentPreset> = {
       'Cut carrots into uniform sticks so they ferment evenly.',
       'Garlic cloves and fresh dill sprigs are great additions.',
       'Carrots stay crunchy for weeks once refrigerated.',
-      '🔬 2025 clinical trial (Pihelgas et al.): fermented carrots ↑ butyrate-producing gut bacteria and improved cellular health biomarkers after 3 weeks of daily consumption.',
     ],
   },
 
@@ -160,7 +157,7 @@ export const FERMENT_PRESETS: Record<string, FermentPreset> = {
       'Chop beets into 1-inch chunks — don\'t grate (too fast, too yeasty).',
       'Ginger and/or orange peel are nice additions.',
       'Strain and refrigerate. Drink a small glass daily.',
-      '🔬 In a 2024 beetroot study, 1% salt retained the highest polyphenols & pigments. At 2% you trade some bioactives for a wider safety margin.',
+      '🔬 In a 2024 beetroot study, 1% salt kept the most colour. At 2% you trade some of it for a wider safety margin.',
     ],
   },
 

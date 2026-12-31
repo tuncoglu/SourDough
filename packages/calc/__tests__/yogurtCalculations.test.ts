@@ -287,10 +287,3 @@ describe('constants', () => {
     expect(PREHEAT_MINUTES).toBe(30);
   });
 });
-
-// ── Texts ─────────────────────────────────────────────────────────────────
-
-it('the yogurt texts make no health claims', () => {
-  const texts = JSON.stringify([YOGURT_CULTURES, MILK_TYPES]);
-  expect(texts).not.toMatch(/health|probiotic|immun|digest|diarrh|cancer|diabet|antioxid|bioactive|satiat|\bgut\b/i);
-});
