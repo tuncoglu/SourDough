@@ -45,7 +45,6 @@ export interface YogurtCalculatorState {
   presetName: string;
   presetEmoji: string;
   tips: string[];
-  presetHealthNote?: string;
   presetStrainInfo?: string;
   thickness: YogurtThickness;
   cultureDescription: string;
@@ -230,7 +229,6 @@ export function useYogurtCalculator(): YogurtCalculatorState {
     presetName: preset.name,
     presetEmoji: preset.emoji,
     tips: preset.tips ?? [],
-    presetHealthNote: preset.healthNote,
     presetStrainInfo: preset.strainInfo,
     thickness,
     cultureDescription: preset.description,

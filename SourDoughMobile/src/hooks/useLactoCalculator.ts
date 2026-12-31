@@ -68,7 +68,6 @@ export interface LactoCalculatorState {
   presetName: string;
   presetEmoji: string;
   tips: string[];
-  presetHealthNote?: string;
 
   // Multi-veg mix
   vegMix: { vegId: string; grams: string }[];
@@ -283,7 +282,6 @@ export function useLactoCalculator(): LactoCalculatorState {
     presetName: activeCombo?.name ?? preset.name,
     presetEmoji: activeCombo?.emoji ?? preset.emoji,
     tips: preset.tips ?? [],
-    presetHealthNote: preset.healthNote,
     locationData,
     locLoading,
     locError,

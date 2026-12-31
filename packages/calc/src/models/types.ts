@@ -532,8 +532,6 @@ export interface FermentPreset {
   tips?: string[];
   /** For brine method: recommended brine strength %. */
   brineStrength?: number;
-  /** Evidence-based health or research context for this ferment style. */
-  healthNote?: string;
 }
 
 export interface FermentInputs {
@@ -620,7 +618,6 @@ export interface YogurtCulturePreset {
   typicalMilkLitres: number;
   thickness: YogurtThickness;
   tips?: string[];
-  healthNote?: string;
   strainInfo?: string;     // key bacterial strains (e.g. "L. bulgaricus + S. thermophilus")
 }
 

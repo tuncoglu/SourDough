@@ -417,10 +417,7 @@ export default function FermentsScreen() {
         </View>
       )}
 
-      <LactoScience
-              vegResearchNote={calc.veg.researchNote}
-              presetHealthNote={calc.presetHealthNote}
-            />
+      <LactoScience vegResearchNote={calc.veg.researchNote} />
           </View>
   ) : (
     <View style={styles.results}>

@@ -5,15 +5,12 @@ import { Spacing, FontSize, BorderRadius, useAppTheme } from '../theme';
 interface Props {
   /** Research note from the selected vegetable, if any. */
   vegResearchNote?: string;
-  /** Health note from the selected preset, if any. */
-  presetHealthNote?: string;
 }
 
 /**
- * Collapsible card summarising the current scientific understanding
- * of lacto-fermentation (2024–2026 research).
+ * Collapsible card on how lacto-fermentation works. No health claims, on purpose.
  */
-export function LactoScience({ vegResearchNote, presetHealthNote }: Props) {
+export function LactoScience({ vegResearchNote }: Props) {
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
 
@@ -83,28 +80,10 @@ export function LactoScience({ vegResearchNote, presetHealthNote }: Props) {
                 </Text>
                 <Text style={[styles.phaseDesc, { color: colors.muted }]}>
                   Acid-tolerant workhorse dominates. Pediococcus may appear.
-                  Produces bioactive compounds: GABA, indole-3-lactic acid,
-                  phenyl-lactic acid.
                 </Text>
               </View>
             </View>
           </View>
-
-          {/* Health evidence */}
-          <Text style={[styles.subheading, { color: colors.terracotta }]}>
-            Health evidence
-          </Text>
-          <Text style={[styles.text, { color: colors.muted }]}>
-            • Kimchi: 11 clinical trials — reduced body weight, IBS symptoms,
-            LDL cholesterol & fasting glucose. UC Davis trial ongoing
-            (NCT07435831, 2026).{'\n'}
-            • Fermented carrots, kohlrabi & kimchi (2025 trial): ↑
-            butyrate-producing gut bacteria, improved cellular health
-            biomarkers.{'\n'}
-            • German sauerkraut crossover trial (2025): both live and
-            pasteurised sauerkraut shifted the gut microbiome — postbiotics
-            (bacterial metabolites) may matter as much as live cultures.
-          </Text>
 
           {/* Vegetable-specific research */}
           {vegResearchNote && (
@@ -118,27 +97,13 @@ export function LactoScience({ vegResearchNote, presetHealthNote }: Props) {
             </>
           )}
 
-          {/* Preset-specific health context */}
-          {presetHealthNote && (
-            <>
-              <Text style={[styles.subheading, { color: colors.terracotta }]}>
-                This ferment style
-              </Text>
-              <Text style={[styles.text, { color: colors.muted }]}>
-                {presetHealthNote}
-              </Text>
-            </>
-          )}
-
           {/* Key papers */}
           <Text style={[styles.subheading, { color: colors.terracotta }]}>
             Key sources
           </Text>
           <Text style={[styles.text, { color: colors.lightText }]}>
             Wierzbicka & Janiszewska-Turak, Appl. Sci. (2024) · Valence et
-            al., Peer Community J. (2025) · Pihelgas et al., Front. Nutr.
-            (2025) · Wei et al. (2025), review of bioactive compounds in
-            lacto-fermented vegetables · Chen et al., Food Res. Int. (2026)
+            al., Peer Community J. (2025) · Chen et al., Food Res. Int. (2026)
           </Text>
         </View>
       )}

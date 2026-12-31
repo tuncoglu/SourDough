@@ -156,7 +156,6 @@ export const VEGETABLES: VegEntry[] = [
     firmness: 'soft',
     typicalWeight: 800,
     notes: 'Classic kimchi base. High water content — wilts quickly with salt.',
-    researchNote: 'Kimchi has the most clinical evidence: 11 human trials showing reduced body weight, IBS symptoms, LDL cholesterol & fasting glucose. UC Davis trial (2026) ongoing.',
   },
   {
     id: 'savoy-cabbage',
@@ -198,7 +197,6 @@ export const VEGETABLES: VegEntry[] = [
     typicalWeight: 400,
     acidBalance: { acidDemandMmolL: 173, sugarSupplyMmolL: 157, measuredEndPH: 4.3, aceticDemandMmolL: 225 },
     notes: 'Stems ferment better than florets. Peel tough outer skin.',
-    researchNote: 'Some research suggests fermentation may increase sulforaphane availability in broccoli, though results vary by method and temperature.',
   },
   {
     id: 'kohlrabi',
@@ -266,7 +264,7 @@ export const VEGETABLES: VegEntry[] = [
     firmness: 'firm',
     typicalWeight: 300,
     notes: 'High sugar = fast ferment. Earthy, vibrant. Beet kvass is the classic.',
-    researchNote: 'Wierzbicka & Janiszewska-Turak (2024): 1% salt retained the highest polyphenols and pigments. Lower salt = more bioactives, but narrower safety margin.',
+    researchNote: 'Wierzbicka & Janiszewska-Turak (2024): 1% salt kept the most colour. Lower salt keeps more of it, but narrows the safety margin.',
   },
   {
     id: 'turnip',

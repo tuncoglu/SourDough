@@ -290,10 +290,7 @@ export default function YogurtScreen() {
         presetName={calc.presetName}
       />
 
-      <YogurtScience
-        strainInfo={calc.presetStrainInfo}
-        presetHealthNote={calc.presetHealthNote}
-      />
+      <YogurtScience strainInfo={calc.presetStrainInfo} />
     </View>
   ) : (
     <View style={styles.results}>

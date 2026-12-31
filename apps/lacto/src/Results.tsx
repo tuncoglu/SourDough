@@ -295,11 +295,6 @@ export function ScienceCard({ preset, combo, researchNote }: { preset: FermentPr
           <strong>This vegetable.</strong> {researchNote}
         </p>
       )}
-      {preset.healthNote && !combo && (
-        <p className="hint">
-          <strong>What the studies say.</strong> {preset.healthNote}
-        </p>
-      )}
       {style.science.map((s) => (
         <p className="hint" key={s}>
           {s}
