@@ -355,8 +355,10 @@ export function Assumptions() {
     <details className="card plain">
       <summary>How the estimate is made</summary>
       <ul className="plain">
-        <li>Four hours at 26 °C is the starting point, scaled by temperature, starter, flour, salt and water.</li>
-        <li>Temperature follows the measured growth of a sourdough yeast and a sourdough bacterium. Salt follows measured gas in dough.</li>
+        <li>Four hours at 26 °C is the starting point, scaled by temperature, starter, flour, salt and water. The four hours, and the starter, flour and water scaling, are judgement, not measurements.</li>
+        <li>Temperature follows the growth of a sourdough yeast and a sourdough bacterium, measured in broth. Salt follows gas measured in dough made with baker’s yeast.</li>
+        <li>Below about 10 °C the times are rough. Above about 34 °C do not rely on them.</li>
+        <li>It cannot tell when your dough is ready to shape. Go by how the dough looks and feels.</li>
         <li>The dough drifts from its mixing temperature to the room’s. How fast is worked out from its weight, not measured.</li>
         <li>The starter is taken to be healthy. One left unfed for a week or more is weaker, and slower than this.</li>
         <li>Whether a stiff starter works faster or slower than a runny one is not counted: no usable measurements were found.</li>

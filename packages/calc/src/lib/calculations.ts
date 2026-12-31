@@ -69,8 +69,9 @@ const SALT_LOSS = 0.021;
  *
  * Fitted to gas volumes measured in wheat dough (Carcea et al. 2020, Foods 9(7):952): 2 to 4 % less
  * gas at 1.5 % salt and 16 to 22 % less at 3 %, against no salt. That was baker's yeast over 3 h; no
- * such figures were found for sourdough. Another study (Belz et al. 2017) found a far larger drop
- * (-56 % at 1.73 %), so the size of this is uncertain; the direction is not.
+ * such figures were found for sourdough. Another study (Belz et al. 2017) found a larger drop (-29 %
+ * at 1.72 % of the flour, -56 % at 2.87 %). This is all the gas made; salt also helps dough keep its
+ * gas, so the effect on the rise is probably smaller. See research/fermentation/bread_rise_model.md.
  */
 export function computeSaltRate(saltPct: number = BASE_SALT_PCT): number {
   const gas = (s: number) => Math.max(0.1, 1 - SALT_LOSS * s * s);
@@ -97,7 +98,8 @@ export function computeInocRate(inoculationPct: number): number {
 /**
  * Growth of the two sourdough organisms against temperature, as measured and fitted by Gänzle,
  * Ehmann & Hammes 1998 (Appl. Environ. Microbiol. 64:2616, Table 2, model 1a):
- * a · x^b · e^(-c·x), with x = tMax - T, and no growth at or above tMax.
+ * a · x^b · e^(-c·x), with x = tMax - T, and no growth at or above tMax. Growth in broth, not rise.
+ * The yeast's 35.9 is the paper's model 1b estimate; model 1a itself used 36, which hardly differs.
  */
 interface GrowthCurve { tMax: number; b: number; c: number }
 /** Candida milleri LTH H198, the sourdough yeast. */
@@ -113,16 +115,16 @@ function growth({ tMax, b, c }: GrowthCurve, temp: number): number {
 /** Dough temperature (°C) at which the rise is fastest: the top of tempRateMultiplier. */
 export const MAX_EFFECTIVE_TEMP_BREAD = 28.6;
 
-/** Dough temperature (°C) at and above which neither organism grows, so no rise time is given. */
+/** Dough temperature (°C) at and above which neither curve grows, so no time is given. Not proof that no dough rises there. */
 export const STALL_TEMP_BREAD = LACTIC.tMax;
 
 /**
  * Rate multiplier relative to 26 °C: the mean of the measured yeast and lactic curves.
  *
  * Measured growth is used as a stand-in for the speed of the rise, and the plain mean of the two is
- * a judgement: a starter whose yeast is Saccharomyces copes better with heat than C. milleri. From
- * 20 to 26 °C this stays within 8 % of the ×2.5 per 10 °C rule it replaced; it is slower in the
- * cold, and above 28.6 °C it falls instead of climbing.
+ * a judgement: a starter whose yeast is Saccharomyces copes better with heat than C. milleri. Above
+ * 28.6 °C it falls instead of climbing. From about 36 °C only the bacterium's curve is left, so the
+ * long times between there and 41 °C come from the formula, not from evidence.
  */
 export function tempRateMultiplier(temp: number): number {
   return (growth(YEAST, temp) / growth(YEAST, T_BASE) + growth(LACTIC, temp) / growth(LACTIC, T_BASE)) / 2;

@@ -50,7 +50,7 @@ export interface LazyLoafInput {
   butterGrams?: number;
 }
 
-/** Typical unsalted butter: the legal minimum of 82 % fat, and about 16 % water. */
+/** Typical unsalted butter: about 82 % fat (the EU minimum is 80 %) and 16 % water. */
 export const BUTTER_WATER = 0.16;
 
 export interface LazyLoafEstimate {
