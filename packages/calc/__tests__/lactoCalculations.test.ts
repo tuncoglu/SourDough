@@ -7,14 +7,12 @@ import {
   buildLactoTimeline,
   runLactoCalculations,
   computeFermentTemp,
+  LAB_CARDINAL,
   labRelativeRate,
   estimateWaterForJar,
-  estimatePHAt,
   REFERENCE_DAYS,
   TARGET_PH,
   SAFETY_PH,
-  FINAL_PH,
-  PH_START,
 } from '../src/lib/lactoCalculations';
 import { FermentInputs, HourlyPoint } from '../src/models/types';
 
@@ -146,44 +144,6 @@ describe('estimateFermentDuration', () => {
   });
 });
 
-// ── estimatePHAt ──────────────────────────────────────────────────────────
-
-describe('estimatePHAt', () => {
-  it('starts at PH_START and ends at FINAL_PH', () => {
-    expect(estimatePHAt(0)).toBeCloseTo(PH_START, 5);
-    expect(estimatePHAt(1)).toBeCloseTo(FINAL_PH, 5);
-  });
-
-  it('drops fast early, then slows (decelerating curve)', () => {
-    // Literature anchors for 2% sauerkraut at 22°C (7-day ferment):
-    // day 2 (30%) ≈ 5.1, day 3.5 (50%) ≈ 4.4, day 5.25 (75%) ≈ 3.8
-    expect(estimatePHAt(0.3)).toBeCloseTo(5.1, 1);
-    expect(estimatePHAt(0.5)).toBeCloseTo(4.4, 1);
-    expect(estimatePHAt(0.75)).toBeCloseTo(3.8, 1);
-    // Late drop is slower than early drop
-    const earlyDrop = estimatePHAt(0) - estimatePHAt(0.25);
-    const lateDrop = estimatePHAt(0.75) - estimatePHAt(1);
-    expect(earlyDrop).toBeGreaterThan(lateDrop);
-  });
-
-  it('clamps progress outside [0, 1]', () => {
-    expect(estimatePHAt(-1)).toBeCloseTo(PH_START, 5);
-    expect(estimatePHAt(2)).toBeCloseTo(FINAL_PH, 5);
-  });
-
-  it('crosses the pH 4.6 safety threshold at ~45% of the timeline', () => {
-    expect(estimatePHAt(0.4)).toBeGreaterThan(SAFETY_PH);
-    expect(estimatePHAt(0.5)).toBeLessThan(SAFETY_PH);
-  });
-
-  it('midpoint label in the timeline matches the curve', () => {
-    const timeline = buildLactoTimeline(7, 'dry');
-    const mid = timeline.find((p) => p.label.includes('L. plantarum'));
-    expect(mid).toBeDefined();
-    expect(mid!.description).toContain(estimatePHAt(0.5).toFixed(1));
-  });
-});
-
 // ── buildLactoTimeline ────────────────────────────────────────────────────
 
 describe('buildLactoTimeline', () => {
@@ -197,7 +157,16 @@ describe('buildLactoTimeline', () => {
     const timeline = buildLactoTimeline(7, 'brine');
     const last = timeline[timeline.length - 1];
     expect(last.day).toBe(7);
-    expect(last.label).toContain('Cold Storage');
+    expect(last.label).toContain('Likely Sour');
+    expect(last.description).toContain('Test the pH');
+  });
+
+  it('never calls a day safe or puts a pH on it before it is measured', () => {
+    [3, 7, 20, 60].forEach((days) => {
+      const text = buildLactoTimeline(days, 'brine').map((p) => `${p.label} ${p.description}`).join(' ');
+      expect(text).not.toMatch(/safe/i);
+      expect(text).not.toMatch(/approaching/i);
+    });
   });
 
   it('includes Day 1 lag phase for ferments >= 1 day', () => {
@@ -316,6 +285,21 @@ describe('computeFermentTemp', () => {
     expect(r.source).toBe('forecast');
   });
 
+  it('reports a steady forecast as itself, on both sides of the optimum', () => {
+    // 45 °C used to come back as 5.4 °C ("too cold") and 40 °C as 21.7 °C.
+    [2, 5, 12, 22, 30, 34, 36, 38, 40, 42, 45].forEach((t) => {
+      const r = computeFermentTemp(makeForecast(72, t), null, 3);
+      expect(Math.abs(r.effectiveTemp - t)).toBeLessThanOrEqual(0.2);
+    });
+  });
+
+  it('keeps a hot, fluctuating forecast hot, with the same mean rate', () => {
+    const forecast = makeForecast(48, 0).map((p, i) => ({ ...p, tempC: i % 2 ? 43 : 32 }));
+    const r = computeFermentTemp(forecast, null, 1);
+    expect(r.effectiveTemp).toBeGreaterThan(LAB_CARDINAL.tOpt);
+    expect(labRelativeRate(r.effectiveTemp)).toBeCloseTo(labRelativeRate(32) / 2, 1);
+  });
+
   it('skips malformed datetimes instead of crashing', () => {
     const now = new Date();
     now.setMinutes(0, 0, 0);
@@ -364,7 +348,7 @@ describe('estimateWaterForJar', () => {
 // ── Constants ─────────────────────────────────────────────────────────────
 
 describe('safety constants', () => {
-  it('TARGET_PH is 4.0 (shelf-stable)', () => {
+  it('TARGET_PH is 4.0 (fully sour)', () => {
     expect(TARGET_PH).toBe(4.0);
   });
 

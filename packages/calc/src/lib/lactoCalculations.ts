@@ -42,43 +42,26 @@ const MIN_DAYS = 1.0;
 /** Maximum reasonable fermentation estimate (days). */
 const MAX_DAYS = 60.0;
 
-/** Target pH for well-fermented vegetables. Below 4.6 is safe from botulism; 4.0 is the typical fully-sour end point (still refrigerate for long storage — yeasts and moulds grow below 4.0). */
+/** Fully sour for most vegetables. A taste level, not a shelf-stability limit: yeasts and moulds grow below it, so the jar still goes in the fridge. */
 export const TARGET_PH = 4.0;
 
-/** Safety pH threshold — botulism cannot grow below 4.6. */
+/** Botulism limit: every part of the jar must be at or below this. */
 export const SAFETY_PH = 4.6;
 
-/** Typical final pH of a fully sour ferment (cabbage ~3.4–3.6). */
-export const FINAL_PH = 3.5;
-
-/** Starting pH of fresh vegetables. */
-export const PH_START = 6.5;
+/** What to aim for on a paper strip, which can read a few tenths out. Our own margin, not an official figure. */
+export const STRIP_TARGET_PH = 4.2;
 
 /**
- * pH at which a ferment tastes ready at a given temperature.
+ * The one safety message, shared by the pages, the tips and the calendar.
  *
- * The sensory optimum is LESS sour in the cold: measured in kimchi, pH 4.97 at
- * 4 °C against 4.41 at 20 °C, with titratable acidity 0.59% vs 0.76% (Hong,
- * Lee, Kim & Ahn 2016, J. Food Sci. 81(11):C2623–C2629). A cold ferment
- * therefore tastes right while still reading "under-sour" against a warm
- * ferment's target — which is why the app quotes a temperature-adjusted
- * readiness pH instead of the fixed TARGET_PH.
- *
- * Linear between the two measured anchors and clamped outside them: there is
- * no data beyond 4–20 °C, and extrapolating a sensory optimum would be
- * invention.
+ * It deliberately gives no day. Time to pH 4.6 depends on the vegetable far
+ * more than this model knows (beetroot takes about twice as long as an earlier
+ * "safe by day" line promised), so only a measurement can say a jar is safe.
  */
-export function readinessPH(tempC: number): number {
-  const COLD_T = 4, COLD_PH = 4.97;
-  const WARM_T = 20, WARM_PH = 4.41;
-  if (!Number.isFinite(tempC) || tempC <= COLD_T) return COLD_PH;
-  if (tempC >= WARM_T) return WARM_PH;
-  const f = (tempC - COLD_T) / (WARM_T - COLD_T);
-  return COLD_PH + f * (WARM_PH - COLD_PH);
-}
-
-/** Shape exponent of the pH decline curve (see estimatePHAt). */
-const PH_SHAPE = 1.7;
+export const PH_CHECK_TEXT =
+  `No date can tell you a jar is safe, only its pH can. It must be ${SAFETY_PH} or lower all the way through, `
+  + 'so test a mashed piece as well as the brine. A pH meter is best. Paper strips are only a rough check: '
+  + `with those, aim for about ${STRIP_TARGET_PH} or lower.`;
 
 /**
  * Method slowdown — how much the salt/packing method changes the rate.
@@ -302,20 +285,25 @@ export function isStalled(temp: number): boolean {
 }
 
 /**
- * Invert labRelativeRate on its rising branch: the constant temperature that
- * ferments at the given mean relative rate. Used to report a single
- * "effective temperature" for a fluctuating forecast.
+ * Invert labRelativeRate: the constant temperature that ferments at the given
+ * mean relative rate. Used to report a single "effective temperature" for a
+ * fluctuating forecast.
+ *
+ * Every rate below the peak has two temperatures, one on each side of the
+ * optimum. `hot` picks the one above it. Without that choice a 40 °C forecast
+ * was reported as 21.7 °C, and a 45 °C one as "too cold".
  */
-export function effectiveTemperatureForRate(meanRate: number): number {
-  let lo: number = LAB_CARDINAL.tMin + 0.01;
-  let hi: number = LAB_CARDINAL.tOpt;
-  if (meanRate >= labRelativeRate(hi)) return hi;
+export function effectiveTemperatureForRate(meanRate: number, hot = false): number {
+  // `slow` is the end of the branch where the rate is zero, `fast` the optimum.
+  let slow: number = hot ? LAB_CARDINAL.tMax - 0.01 : LAB_CARDINAL.tMin + 0.01;
+  let fast: number = LAB_CARDINAL.tOpt;
+  if (meanRate >= labRelativeRate(fast)) return fast;
   for (let i = 0; i < 60; i++) {
-    const mid = (lo + hi) / 2;
-    if (labRelativeRate(mid) < meanRate) lo = mid;
-    else hi = mid;
+    const mid = (slow + fast) / 2;
+    if (labRelativeRate(mid) < meanRate) slow = mid;
+    else fast = mid;
   }
-  return (lo + hi) / 2;
+  return (slow + fast) / 2;
 }
 
 /** Duration multiplier from temperature — the reciprocal of the rate. */
@@ -571,9 +559,10 @@ export function estimateFermentTiming(
     detail: atReference
       ? 'Recipes are written at 22 °C — no temperature adjustment.'
       : `LAB grow between about ${LAB_CARDINAL.tMin} °C and ${LAB_CARDINAL.tMax} °C and are `
-        + `fastest near ${LAB_CARDINAL.tOpt} °C (cardinal-temperature model), so a `
-        + `${tempC < BASE_TEMP ? 'cooler' : 'warmer'} room ferments `
-        + `${tempC < BASE_TEMP ? 'more slowly' : 'faster'}.`,
+        + `fastest near ${LAB_CARDINAL.tOpt} °C (cardinal-temperature model), `
+        + (tempC > LAB_CARDINAL.tOpt
+          ? 'so this is past their best and they slow down again.'
+          : `so a ${tempC < BASE_TEMP ? 'cooler' : 'warmer'} room ferments ${tempC < BASE_TEMP ? 'more slowly' : 'faster'}.`),
   }];
 
   if (Math.abs(saltFactor - 1) >= 0.01) {
@@ -597,7 +586,7 @@ export function estimateFermentTiming(
         + `(${Math.round(input.hardnessMgL!)} mg/L)`,
       factor: waterFactor,
       detail: 'Carbonate hardness buffers lactic acid (and calcium firms pectin), so harder water '
-        + 'sours a little more slowly. Capped at ±10% — hardness matters far more for texture.',
+        + 'sours a little more slowly. Never more than ±3% — hardness matters far more for texture.',
     });
   }
 
@@ -670,27 +659,11 @@ function clampDays(d: number): number {
 // ── Day-by-Day Timeline ────────────────────────────────────────────────
 
 /**
- * Estimated pH at a given fermentation progress fraction (0 = start,
- * 1 = complete). Models the real trajectory: pH drops fast in the first
- * days, then slows as LAB activity plateaus.
- *
- * Calibrated to measured sauerkraut at ~2% salt, 22°C (day 2 ≈ 5.0–5.5,
- * day 3–4 ≈ 4.0–4.5, final 3.4–3.6): with a 7-day ferment this gives
- * pH(0.3) ≈ 5.2, pH(0.5) ≈ 4.4, pH(0.75) ≈ 3.8, pH(1) = 3.5.
- * Previously a linear 6.5→4.0 model ran 0.5–1.0 pH units too high at
- * every milestone and ended 0.5 units above the true final acidity.
- */
-export function estimatePHAt(progress: number): number {
-  const x = Math.min(1, Math.max(0, progress));
-  return FINAL_PH + (PH_START - FINAL_PH) * Math.pow(1 - x, PH_SHAPE);
-}
-
-/**
  * Build a day-by-day fermentation guide.
  *
- * Models pH drop along a decelerating curve from ~6.5 to FINAL_PH (~3.5),
- * overlaying practical milestones for each phase. TARGET_PH (4.0) remains
- * the shelf-stable threshold referenced in safety copy.
+ * What to expect at each stage, placed along the estimate. No stage quotes a
+ * pH or calls the jar safe: the days are a guess about taste, and only a
+ * measurement says where the pH is.
  */
 export function buildLactoTimeline(estimatedDays: number, method: FermentMethod): LactoDayPoint[] {
   const points: LactoDayPoint[] = [];
@@ -730,7 +703,7 @@ export function buildLactoTimeline(estimatedDays: number, method: FermentMethod)
     points.push({
       day: midDay,
       label: `Day ${midDay} — L. plantarum Takes Over`,
-      description: `pH dropping (approaching ~${estimatePHAt(0.5).toFixed(1)}). Leuconostoc fades as acid-tolerant Lactiplantibacillus plantarum becomes dominant. Taste it — should be tangy but not fully sour yet.`,
+      description: 'The pH is dropping. Leuconostoc fades as acid-tolerant Lactiplantibacillus plantarum becomes dominant. Tangy, but not fully sour yet.',
     });
   }
 
@@ -739,20 +712,18 @@ export function buildLactoTimeline(estimatedDays: number, method: FermentMethod)
   if (lateDay > midDay && lateDay < totalDays) {
     points.push({
       day: lateDay,
-      label: `Day ${lateDay} — Nearly Ready`,
-      description: `pH approaching ~${estimatePHAt(0.75).toFixed(1)}. L. plantarum and Pediococcus dominate. Taste: should be pleasantly sour. If you like it now, move to the fridge. For more complexity, give it a few more days — cold maturation develops deeper flavour.`,
+      label: `Day ${lateDay} — Getting Sour`,
+      description: `L. plantarum and Pediococcus dominate. Once the pH is ${SAFETY_PH} or lower, taste it. If you like it now, move it to the fridge. For more complexity, give it a few more days.`,
     });
   }
 
-  // Final day — the recipe's own duration, i.e. "safe and ready to
-  // refrigerate". Deliberately not framed as a universal final pH: the pH a
-  // ferment stops at is substrate-specific (kimchi is eaten around 4.2–4.5,
-  // kraut runs to 3.4–3.6), and reaching pH 4.0 is only ~25–40% of the sugar
-  // — a deeper sour is a later, separate date.
+  // Final day — the recipe's own duration: when it should taste sour. Not a
+  // safety date, and not a universal final pH: kimchi is eaten around 4.2–4.5,
+  // kraut runs to 3.4–3.6, and a deeper sour is a later, separate date.
   points.push({
     day: totalDays,
-    label: `Day ${totalDays} — Ready for Cold Storage`,
-    description: `Safely below the ${SAFETY_PH} botulism threshold and sour enough to eat — move it to cold storage (fridge or cellar). This is not the end of the ferment: it keeps souring slowly in the cold, and postbiotic compounds (GABA, phenyl-lactic acid, indole-3-lactic acid) continue to develop for weeks. Leave it longer for a sharper, deeper sour.`,
+    label: `Day ${totalDays} — Likely Sour`,
+    description: `Test the pH, then taste. At ${SAFETY_PH} or lower and sour enough for you, move it to the fridge. If the pH is still higher, leave it and test again. It keeps souring slowly in the cold for weeks; leave it out longer for a sharper, deeper sour.`,
   });
 
   return points;
@@ -807,7 +778,6 @@ export function lactoAdvice(
   method: FermentMethod,
   saltPct: number,
   temp: number,
-  estimatedDays: number,
   unitSystem: UnitSystem = 'metric',
   /** Name of the vegetable or mix, for vegetable-specific advice. */
   vegName: string = 'This vegetable',
@@ -845,12 +815,12 @@ export function lactoAdvice(
   // fermentation collapses to a pure homofermentation.
   if (isStalled(temp)) {
     tips.push(temp <= LAB_CARDINAL.tOpt
-      ? `❄️ ${t} is below the range where this ferment completes. Cold-tolerant Leuconostoc keeps working, so the jar will still change slowly, but Lactiplantibacillus plantarum — the organism that takes it to full sourness — is arrested around ${LAB_CARDINAL.tMin} °C. Cold is also how you deliberately park a ferment you like; warm it to 18–24 °C if you want it to finish.`
+      ? `❄️ ${t} is below the range where this ferment completes. Cold-tolerant Leuconostoc keeps working, and some ferments, such as kimchi, still turn sour over several weeks. Lactiplantibacillus plantarum, which takes a jar to full sourness, nearly stops, so there is no reliable date. Cold is also how you deliberately park a ferment you like; warm it to 18–24 °C if you want it to finish.`
       : `🔥 ${t} is above the range where LAB can grow (they stop near ${LAB_CARDINAL.tMax} °C). This will not ferment — yeasts, moulds and Bacillus species take over instead. Cool it below 30 °C.`);
   } else if (temp < 10) {
-    tips.push(`🧊 Cold ferment (${t}) — months rather than weeks. Traditional cellars fermented at this temperature and the results are prized (Pederson & Albury rated 7.5 °C kraut "of superior quality"), but it will stall short of full sourness for a long time. Move it to 18–24 °C for a normal schedule.`);
+    tips.push(`🧊 Cold ferment (${t}) — slow and hard to predict. Kimchi can turn sour within weeks at this temperature, while sauerkraut can take months to sour fully. Go by pH and taste, or move it to 18–24 °C for a normal schedule.`);
   } else if (temp < 16) {
-    tips.push(`❄️ Cool temperature (${t}) — roughly 2–3× slower than 22 °C, so expect weeks rather than days. Flavour is usually excellent at this end.`);
+    tips.push(`❄️ Cool temperature (${t}) — slower than at 22 °C, and the estimate is at its least certain here: the first souring often comes earlier than it says, full sourness can take longer. Go by pH and taste. Flavour is usually excellent at this end.`);
   } else if (temp <= 18) {
     tips.push(`✅ ${t} is the traditional cellar range — generally the best flavour, because the heterofermentative Leuconostoc phase contributes more (Pederson & Albury). It is slower than a warm room, and the optimum is interior: recent paocai work found 20 °C best for texture, with both 10 °C and 30 °C worse.`);
   } else if (bloaterProne && temp > 27) {
@@ -865,20 +835,13 @@ export function lactoAdvice(
   if (saltPct > 0 && saltRange && saltPct > saltRange.max) {
     tips.push(`🧂 Salt is above the ${saltRange.min}–${saltRange.max}% this style usually uses. More salt slows the lag phase and selects for osmotolerant LAB, so expect a slower start; it does not add safety margin below 5%.`);
   } else if (saltPct > 0 && saltRange && saltPct < saltRange.min) {
-    tips.push(`💡 Salt is below the ${saltRange.min}–${saltRange.max}% this style usually uses — it will ferment faster, but keep everything submerged and check daily.`);
+    tips.push(`💡 Salt is below the ${saltRange.min}–${saltRange.max}% this style usually uses. That does not reliably speed it up, and it leaves less protection against spoilage. Keep everything submerged and check daily.`);
   }
 
   // Iodised salt: the common warning is not supported by the evidence.
   tips.push('🧂 Iodised table salt is fine — in a controlled sauerkraut trial, iodine at the level in 1% iodised salt did not significantly change the LAB population or the fermentation (Müller et al. 2018, Food Microbiology 76:473–480).');
 
   // Method-specific
-  // Readiness is temperature-dependent, and this matters most in a cellar:
-  // at 12 °C the sensory optimum sits near pH 4.7, well above the 4.0
-  // stability target the app quotes for warm ferments.
-  if (!isStalled(temp) && temp < BASE_TEMP) {
-    tips.push(`👅 Judge a cool ferment by taste, not by the clock: at ${t} it will taste ready around pH ${readinessPH(temp).toFixed(1)} — the sensory optimum is less sour in the cold (measured pH 4.97 at 4 °C against 4.41 at 20 °C), so it reads "under-sour" against a warm ferment's target while already being at its best.`);
-  }
-
   if (method === 'dry') {
     tips.push('💧 Massage salt thoroughly into the vegetables. If no brine forms after 30 min, your veg may be old/dry — add a splash of 2% salt brine to cover.');
   }
@@ -887,7 +850,7 @@ export function lactoAdvice(
   }
 
   if (usedStarter) {
-    tips.push('🥄 Starter culture — expect a much faster start (pH below 4.0 within a day against ~3 days spontaneous). Note the evidence on the FINAL endpoint is mixed: some trials finish two weeks sooner, others find no difference, so use the estimate as the start date rather than a promise about the end.');
+    tips.push('🥄 Starter culture — expect a faster start. In one sauerkraut trial the pH fell below 4.0 within a day, against about 3 days without a starter. Start testing the pH after a day or two. Full sourness may not come any sooner: trials disagree.');
   }
 
   // Can this vegetable's own sugar reach full sourness at all?
@@ -895,7 +858,7 @@ export function lactoAdvice(
     const where = acidBalance.measuredEndPH != null
       ? `, so it runs out of sugar at pH ${acidBalance.measuredEndPH.toFixed(1)}`
       : '';
-    tips.push(`⚠️ ${vegName} will not reach full sourness: its own sugar supplies only ${Math.round((acidBalance.ratio ?? 0) * 100)}% of the acid its buffering consumes${where}. Safe (below ${SAFETY_PH}) and still worth eating, but noticeably milder — and no amount of extra time fixes it, because the missing ingredient is sugar. Blend it with a sweeter vegetable, or add a little sugar, if you want it properly sour.`);
+    tips.push(`⚠️ ${vegName} will not reach full sourness: its own sugar supplies only ${Math.round((acidBalance.ratio ?? 0) * 100)}% of the acid its buffering consumes${where}. That is close to the ${SAFETY_PH} limit, so check it with a pH meter rather than strips. It will also be noticeably milder, and no amount of extra time fixes it, because the missing ingredient is sugar. Blend it with a sweeter vegetable, or add a little sugar, if you want it properly sour.`);
   }
   if (acidBalance?.aceticTrap) {
     tips.push(`🧪 ${vegName} needs far more acetic acid than lactic acid for the same pH drop (acetic acid is only weakly dissociated at this pH). So if the ferment runs heterofermentatively — cool temperatures favour Leuconostoc — the pH will fall unusually slowly even though sugar is plentiful.`);
@@ -915,12 +878,7 @@ export function lactoAdvice(
   // Kahm yeast
   tips.push('🦠 A thin white film (kahm yeast) is harmless — typically Debaryomyces, Pichia or Candida species (Kazachstania also appears). Skim it off. Fuzzy mould = discard immediately.');
 
-  // General safety — the "safe by" day comes from the pH curve: a 4.6
-  // crossing at ~45% of the estimated timeline (calibrated to measured
-  // sauerkraut, which crosses pH 4.6 around day 2–3 at 22°C).
-  const safeDay = Math.round(estimatedDays * 0.45);
-  const tangyDay = Math.round(estimatedDays * 0.7);
-  tips.push(`🛡️ Botulism cannot grow below pH ${SAFETY_PH}. Your ferment will be safe once it\'s tangy — typically by day ${Math.max(1, safeDay)}–${tangyDay}. The pH must drop throughout the jar (inside chunks too, not just the brine). If unsure, pH strips are cheap insurance.`);
+  tips.push(`🛡️ ${PH_CHECK_TEXT}`);
 
   return tips;
 }
@@ -1111,7 +1069,12 @@ export function computeFermentTemp(
   // which is why feeding it back into estimateFermentTiming is exact.
   const rateSum = allTemps.reduce((sum, t) => sum + labRelativeRate(t), 0);
   const meanRate = rateSum / allTemps.length;
-  const effectiveTemp = effectiveTemperatureForRate(meanRate);
+  // Where nothing grows the rate carries no temperature at all, so report the
+  // plain mean and let the caller say "too cold" or "too hot" correctly.
+  const meanTemp = allTemps.reduce((sum, t) => sum + t, 0) / allTemps.length;
+  const effectiveTemp = meanRate > 0
+    ? effectiveTemperatureForRate(meanRate, meanTemp > LAB_CARDINAL.tOpt)
+    : meanTemp;
   const effectiveTempRounded = Math.round(effectiveTemp * 10) / 10;
   const firstDay = dailyTemps[0]!;
 

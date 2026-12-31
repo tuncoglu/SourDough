@@ -102,5 +102,14 @@ describe('planLacto', () => {
     expect(cold.timing.stalled).toBe(true);
     expect(cold.timing.stallReason).toBe('cold');
     expect(cold.results.tempCapped).toBe(true);
+    // No "Day 60" schedule under a warning that there is no date.
+    expect(cold.timeline).toEqual([]);
+  });
+
+  it('calls a hot forecast too hot, not too cold', () => {
+    const hot = ready({ ...BASE, hourlyForecast: flatForecast(45), fermTempOverride: 0 });
+    expect(hot.tempC).toBe(45);
+    expect(hot.timing.stallReason).toBe('hot');
+    expect(hot.timeline).toEqual([]);
   });
 });

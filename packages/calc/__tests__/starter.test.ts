@@ -71,13 +71,13 @@ describe('starter culture', () => {
   });
 
   it('tells the user the endpoint evidence is mixed', () => {
-    const tips = lactoAdvice('dry', 2.0, 22, 8, 'metric', 'Cabbage', { min: 1.5, max: 3.0 }, 'shredded', 'shredded', undefined, true);
+    const tips = lactoAdvice('dry', 2.0, 22, 'metric', 'Cabbage', { min: 1.5, max: 3.0 }, 'shredded', 'shredded', undefined, true);
     const text = tips.join(' ');
     expect(text).toContain('Starter culture');
     expect(text).toContain('faster start');
-    expect(text).toContain('mixed');
+    expect(text).toContain('trials disagree');
     // No starter, no starter advice.
-    const plain = lactoAdvice('dry', 2.0, 22, 8, 'metric', 'Cabbage', { min: 1.5, max: 3.0 }, 'shredded', 'shredded', undefined, false);
+    const plain = lactoAdvice('dry', 2.0, 22, 'metric', 'Cabbage', { min: 1.5, max: 3.0 }, 'shredded', 'shredded', undefined, false);
     expect(plain.join(' ')).not.toContain('Starter culture');
   });
 });
