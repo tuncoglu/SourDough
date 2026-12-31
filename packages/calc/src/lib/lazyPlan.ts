@@ -44,10 +44,18 @@ export interface LazyLoafInput {
   starterHoursSinceFed?: number;
   /** The flours the starter is fed with, as shares of its flour. Default: generic bread flour. */
   starterFlourBlend?: { label: string; share: number }[];
+  /** Oil in the dough (g). Counts in the dough's weight; no effect on the time was found to put a number on. */
+  oilGrams?: number;
+  /** Butter in the dough (g). Its water counts towards the hydration, the rest as fat. */
+  butterGrams?: number;
 }
 
+/** Typical unsalted butter: the legal minimum of 82 % fat, and about 16 % water. */
+export const BUTTER_WATER = 0.16;
+
 export interface LazyLoafEstimate {
-  bulkHours: number;   // rise, from the engine
+  bulkHours: number;   // rise, from the engine, to the half hour
+  exactHours: number;  // the same before rounding, for comparing two doughs
   proofHours: number;  // lazyProofHours(bulkHours)
   waterGrams: number;
   starterGrams: number;
@@ -90,13 +98,17 @@ export function runLazyLoaf(
   const waterTempC = input.waterTempC ?? roomTempC;
   const starterTempC = input.starterTempC ?? LAZY_STARTER_TEMP_C;
   if (!(flourGrams > 0) || !(waterPct > 0) || !(starterPct > 0) || !(starterHydration > 0)) return none;
-  if (!finite(saltPct) || saltPct < 0) return none;
+  const oilGrams = input.oilGrams ?? 0;
+  const butterGrams = input.butterGrams ?? 0;
+  if (![saltPct, oilGrams, butterGrams].every((n) => finite(n) && n >= 0)) return none;
   if (input.starterHoursSinceFed !== undefined && !(finite(input.starterHoursSinceFed) && input.starterHoursSinceFed >= 0)) return none;
   if (![flourGrams, waterPct, starterPct, starterHydration, roomTempC, flourTempC, waterTempC, starterTempC].every(finite)) return none;
 
   const flour = input.flour ?? findFlour(DEFAULT_SETTINGS.defaultFlourType);
   const blend = buildBlendFromRows(input.flours?.length ? input.flours : [{ flour, grams: flourGrams }]);
   const waterGrams = (flourGrams * waterPct) / 100;
+  const butterWater = butterGrams * BUTTER_WATER;
+  const fatGrams = oilGrams + butterGrams - butterWater;
   const starterGrams = (flourGrams * starterPct) / 100;
   const starterFlour = starterGrams * (100 / (100 + starterHydration));
   const totalFlour = flourGrams + starterFlour;
@@ -110,12 +122,12 @@ export function runLazyLoaf(
         flourProtein: blend.length === 1 ? blend[0].protein : getBlendProtein(blend),
         flourProductNo: blend[0].productNumber,
         flourBlend: blend,
-        hydration: ((waterGrams + starterGrams - starterFlour) / totalFlour) * 100,
-        addedWaterGrams: waterGrams,
+        hydration: ((waterGrams + butterWater + starterGrams - starterFlour) / totalFlour) * 100,
+        addedWaterGrams: waterGrams + butterWater,
         starterWeight: starterGrams,
         starterHydration,
         saltPct,
-        oilPct: 0,
+        oilPct: (fatGrams / totalFlour) * 100,
         ambientTemp: roomTempC,
         flourTemp: flourTempC,
         waterTemp: waterTempC,
@@ -131,18 +143,19 @@ export function runLazyLoaf(
     return none;
   }
 
-  if (results.staticFermentStalled) return { estimate: null, stalledAtC: results.fdt };
+  if (results.staticFermentStalled) return { estimate: null, stalledAtC: Math.max(results.fdt, roomTempC) };
   const bulkHours = results.staticFermentHours;
   if (!finite(bulkHours)) return none;
   const ing = results.ingredients;
   return {
     estimate: {
       bulkHours,
+      exactHours: results.staticFermentExactHours ?? bulkHours,
       proofHours: lazyProofHours(bulkHours),
-      waterGrams: ing.addedWater,
+      waterGrams: ing.addedWater - butterWater,
       starterGrams: ing.starterTotal,
       saltGrams: ing.salt,
-      doughGrams: ing.bowlFlour + ing.addedWater + ing.starterTotal + ing.salt,
+      doughGrams: ing.bowlFlour + ing.addedWater + ing.starterTotal + ing.salt + ing.oil,
       results,
     },
     stalledAtC: null,

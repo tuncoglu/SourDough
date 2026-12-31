@@ -231,7 +231,7 @@ export function Assumptions() {
         <strong>What this estimate assumes</strong>
       </p>
       <ul className="plain">
-        <li>Rise: 4 h at 26 °C as the baseline, then scaled by temperature (×2.5 per 10 °C), starter amount, hydration and flour.</li>
+        <li>Rise: 4 h at 26 °C as the baseline, then scaled by temperature, starter amount, hydration, flour and salt. The dough is assumed to drift from its mixing temperature to the room’s over the first few hours.</li>
         <li>
           Proof: 60 % of the rise. <span className="badge badge-warn">heuristic</span> Real loaves range from a quarter to the full rise time.
         </li>

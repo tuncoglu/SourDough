@@ -3,8 +3,8 @@
  * than 1, so 45 °C and 100 °C both came out as a 2 h bulk, and the advice said the estimate
  * "assumes slowing". The rate now falls to zero and a dough that hot is reported as stalled.
  *
- * The shape above 38 °C (linear fall to zero at STALL_TEMP_BREAD) is a reasoned estimate, not a
- * calibrated curve; these tests pin its direction and limits, not its exact numbers.
+ * The curve is now the measured growth of a sourdough yeast and a sourdough bacterium (see
+ * riseModel.test.ts); these tests pin its direction and limits at the hot end.
  */
 import {
   estimateFermentation,
@@ -21,13 +21,14 @@ import { starterStateFrom } from '../src/lib/starterLog';
 const hours = (fdt: number) => estimateFermentation(fdt, 20, 70, 'Generic: Bread Flour').hours;
 
 describe('the rate curve', () => {
-  it('is unchanged up to the optimum (26 °C = 1, Q10 2.5)', () => {
+  it('is 1 at 26 °C and highest at the optimum', () => {
     expect(tempRateMultiplier(26)).toBeCloseTo(1, 6);
-    expect(tempRateMultiplier(32)).toBeCloseTo(1.733, 3);
-    expect(tempRateMultiplier(MAX_EFFECTIVE_TEMP_BREAD)).toBeCloseTo(3.003, 3);
+    for (let t = 0; t <= 45; t += 0.1) {
+      expect(tempRateMultiplier(t)).toBeLessThanOrEqual(tempRateMultiplier(MAX_EFFECTIVE_TEMP_BREAD) + 1e-4);
+    }
   });
 
-  it('is non-increasing from the optimum upward, 38 -> 60 °C in 0.5 °C steps', () => {
+  it('is non-increasing from the optimum upward, 28.6 -> 60 °C in 0.5 °C steps', () => {
     for (let t = MAX_EFFECTIVE_TEMP_BREAD; t < 60; t += 0.5) {
       expect(tempRateMultiplier(t + 0.5)).toBeLessThanOrEqual(tempRateMultiplier(t));
     }
@@ -63,20 +64,19 @@ describe('the hours', () => {
     }
   });
 
-  it('hot dough takes longer, not less: 38 <= 40 < 41 hours, then stalled', () => {
+  it('hot dough takes longer, not less: 30 < 34 < 38 < 40 hours, then stalled', () => {
+    expect(hours(34)).toBeGreaterThan(hours(30));
+    expect(hours(38)).toBeGreaterThan(hours(34));
     expect(hours(40)).toBeGreaterThan(hours(38));
-    expect(hours(41)).toBeGreaterThan(hours(40));
     expect(estimateFermentation(STALL_TEMP_BREAD, 20, 70).stalled).toBe(true);
   });
 
-  it('is not stalled, and not changed, in the working range', () => {
+  it('is not stalled in the working range, and 26 °C is still 4 h', () => {
     expect(estimateFermentation(26, 20, 70).stalled).toBeFalsy();
     expect(hours(26)).toBe(4);
-    expect(hours(32)).toBe(2.5);
-    expect(hours(38)).toBe(2);
   });
 
-  it('the cold end is still monotonic: 4 > 10 > 15 > 20 > 26 °C (values are uncalibrated)', () => {
+  it('the cold end is still monotonic: 4 > 10 > 15 > 20 > 26 °C', () => {
     const h = [4, 10, 15, 20, 26].map(hours);
     for (let i = 1; i < h.length; i++) expect(h[i]).toBeLessThan(h[i - 1]);
   });

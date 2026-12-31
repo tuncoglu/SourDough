@@ -95,8 +95,8 @@ describe('estimateFermentation', () => {
   it('extends time when cold', () => {
     const { hours } = estimateFermentation(20, 20, 70, 'Generic: Bread Flour');
     expect(hours).toBeGreaterThan(4);
-    // Exponential Q10 scaling: 2.5^(−0.6) ≈ 0.577 → ~0.6 h/°C near baseline
-    expect(hours).toBeCloseTo(7, 1);
+    // Measured growth at 20 °C is 0.53 of the 26 °C pace: 4 h / 0.53
+    expect(hours).toBe(7.5);
   });
 
   it('lean doughs scale near-linearly, not by sqrt (Franco Manca 8%)', () => {
@@ -117,8 +117,8 @@ describe('estimateFermentation', () => {
   });
 
   it('shortens time when warm', () => {
-    const { hours } = estimateFermentation(30, 20, 70, 'Generic: Bread Flour');
-    expect(hours).toBeLessThan(4);
+    const { exactHours } = estimateFermentation(28, 20, 70, 'Generic: Bread Flour');
+    expect(exactHours).toBeLessThan(4);
   });
 
   it('high inoculation speeds up', () => {

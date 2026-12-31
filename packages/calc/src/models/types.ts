@@ -133,6 +133,8 @@ export interface CalculationResults {
   tempZone: TempZone;
   ingredients: IngredientResults;
   staticFermentHours: number;
+  /** The same before rounding to the half hour, for comparing two doughs. Absent on older saved recipes. */
+  staticFermentExactHours?: number;
   staticFermentNote: string;
   /** True when the dough is too hot to ferment; staticFermentHours is then Infinity. Absent on older saved recipes. */
   staticFermentStalled?: boolean;

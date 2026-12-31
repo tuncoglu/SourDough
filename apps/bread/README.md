@@ -33,7 +33,7 @@ Settings (default values, kitchen temperature, water hardness, theme, units, res
 - Live: no Calculate button, so a result is never out of date.
 - "I've mixed" saves the mix time (the clock survives closing the app) and logs the jar going into the fridge, as the starter's lazy loop. "Reset the clock" undoes the mix time.
 - A starter fed in the last 24 hours and not in the fridge counts as fed for this loaf, and the plan follows its peak.
-- The rise is the engine's estimate: 4 h at 26 °C as the baseline, ×2.5 per 10 °C, starter amount, hydration, flour. Starter activity and the peak window are labelled heuristics; after three marked peaks at similar ratios the app uses your own median.
+- The rise is the engine's estimate: 4 h at 26 °C as the baseline, a measured temperature curve with the dough drifting to room temperature, starter amount, hydration, flour, salt (see `research/fermentation/bread_rise_model.md`). Starter activity and the peak window are labelled heuristics; after three marked peaks at similar ratios the app uses your own median.
 - The room temperature is the kitchen temperature in Settings, else the outdoor reading if you asked for it, else 22 °C (and it says so).
 - Water hardness comes from, in order: a value you type, a UK postcode (looked up in a table inside the app, no network), or the town found from your location (OpenStreetMap's Nominatim, only when you tap the location button), else an assumed 120 mg/L, and the page says which. The tap-water temperature is estimated from the last three weeks of temperatures (Open-Meteo archive) on the same tap.
 - Ask the baker is not in the web apps: it needs the Cloudflare Function and a consent screen.

@@ -16,13 +16,12 @@ const H = 3_600_000;
 const M = 60_000;
 
 describe('estimateLazyLoaf', () => {
-  it('matches what the bread page computed before the refactor (default formula, 22 °C)', () => {
-    // Snapshot taken from the inline runAllCalculations call in bread.tsx
-    // (commit 3beabe8) with the same inputs and no forecast.
+  it('gives the default formula at 22 °C its weights and time', () => {
+    // 7 h until 2026-12-31, when the dough was held at its 20 °C mixing temperature.
     const est = estimateLazyLoaf(DEFAULT_LOAF, FALLBACK_HARDNESS)!;
     expect(est).not.toBeNull();
-    expect(est.bulkHours).toBe(7);
-    expect(est.proofHours).toBe(lazyProofHours(7));
+    expect(est.bulkHours).toBe(6);
+    expect(est.proofHours).toBe(lazyProofHours(6));
     expect(est.waterGrams).toBe(375);
     expect(est.starterGrams).toBe(100);
     expect(est.saltGrams).toBe(11);

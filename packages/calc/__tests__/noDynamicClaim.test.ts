@@ -43,7 +43,7 @@ describe('no copy points at an estimate that does not exist', () => {
     const text = calc.fermentAdvice(18, 20, 70).join('\n');
     expect(text).not.toMatch(/dynamic/i);
     expect(text).toMatch(/starts cool/i);
-    expect(text).toMatch(/same temperature|stays at|holds/i);
+    expect(text).toMatch(/drift to room temperature/i);
   });
 
   it('no advice line, for any temperature, mentions a dynamic estimate', () => {

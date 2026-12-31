@@ -37,7 +37,7 @@ describe('starter activity in the rise estimate', () => {
 
   it('is fastest with a starter fed to its peak, at room temperature', () => {
     const peak = hours({ starterTempC: 20, starterHoursSinceFed: 6 });
-    expect(peak).toBe(7);
+    expect(peak).toBe(7.5);
     expect(peak).toBeLessThan(hours({}));
   });
 
@@ -45,7 +45,7 @@ describe('starter activity in the rise estimate', () => {
     const peak = hours({ starterTempC: 20, starterHoursSinceFed: 6 });
     const hungry = hours({ starterTempC: 20, starterHoursSinceFed: 24 });
     const veryHungry = hours({ starterTempC: 20, starterHoursSinceFed: 30 });
-    expect(hungry).toBe(10);
+    expect(hungry).toBe(10.5);
     expect(veryHungry).toBeGreaterThanOrEqual(hungry);
     expect(hungry).toBeGreaterThan(peak);
   });
