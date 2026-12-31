@@ -11,9 +11,9 @@ export interface AppState {
 
 export const DEFAULT_STATE: AppState = { form: DEFAULT_YOGURT_FORM, mixedAt: null, setAt: null };
 
-/** The temperatures the page accepts; which of them get a time is the engine's business. */
-export const TEMP_MIN_C = 5;
-export const TEMP_MAX_C = 60;
+/** Wide on purpose: a figure the field refuses would leave the usual temperature in use, so let the engine say "too hot" or "too cool" instead. */
+export const TEMP_MIN_C = -20;
+export const TEMP_MAX_C = 200;
 
 const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 const isNum = (v: unknown): v is string => typeof v === 'string' && v.length <= 9 && /^\d*\.?\d*$/.test(v);

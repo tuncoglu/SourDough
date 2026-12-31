@@ -3,6 +3,7 @@ import { formatHours } from '@sourdough/calc/lib/lazyMethod';
 import { formatTemp } from '@sourdough/calc/lib/unitConversion';
 import {
   CULTURES,
+  MAX_EXTRA_HOURS,
   TIMED_DOWN_TO_C,
   USUAL_GRAMS_PER_LITRE,
   ownPace,
@@ -98,23 +99,31 @@ const CULTURE_OPTIONS: Array<{ id: Culture; label: string }> = [
 ];
 const KINDS: Record<Culture, string> = {
   warm: 'Bulgarian, Greek, skyr and most yogurt.',
-  room: 'Filmjölk, viili, piimä, amasi, Caspian Sea. These times are much rougher: almost nothing measured was found.',
+  room: 'Filmjölk, viili, piimä, amasi, Caspian Sea. These times are only a guide: suppliers say anything from 8 hours to two days.',
 };
 
-function TempCard({ form, setForm, units, outcome }: CalcProps) {
+function TempCard({ form, setForm, units, outcome, mixedAt, setAt }: CalcProps) {
   const { culture } = form;
   const m = CULTURES[culture];
   const usual = temp(m.usualC, units);
   const hint =
     culture === 'warm'
-      ? outcome.result?.rough
+      ? outcome.result?.rough && outcome.tempC > m.fastestC
+        ? `Above ${temp(m.fastestC, units)} no timed batches were found, and a little hotter can kill the culture. Aim for about ${usual}.`
+        : outcome.result?.rough
         ? `Below ${temp(TIMED_DOWN_TO_C, units)} the time is a guess, and milk that stays lukewarm for long is less safe. Aim for about ${usual}.`
         : `Empty means ${usual}. Few ovens hold a low temperature well: a thermometer in a jar of water beside the yogurt tells you.`
       : `Empty means ${usual}. Type the temperature where the jar stands.`;
   return (
     <fieldset className="card">
       <legend>Temperature</legend>
-      <ChipGroup label="Kind of culture" options={CULTURE_OPTIONS} value={culture} onChange={(c) => setForm({ ...form, culture: c })} />
+      {mixedAt && !setAt ? (
+        <Note>
+          <p>The clock is running, so the temperature and starter here are this batch’s. Correct them if they were different. To plan another batch, clear the clock first.</p>
+        </Note>
+      ) : (
+        <ChipGroup label="Kind of culture" options={CULTURE_OPTIONS} value={culture} onChange={(c) => setForm({ ...form, culture: c })} />
+      )}
       <p className="hint">{KINDS[culture]}</p>
       <TempField
         key={culture}
@@ -136,12 +145,12 @@ const FROM: Array<{ id: StarterFrom; label: string }> = [
   { id: 'sachet', label: 'Dried sachet' },
 ];
 
-function StarterCard({ form, setForm, outcome }: CalcProps) {
+function StarterCard({ form, setForm, outcome, mixedAt, setAt }: CalcProps) {
   const dose = outcome.gramsPerLitre;
   return (
     <fieldset className="card">
       <legend>Starter</legend>
-      <ChipGroup label="Starter" options={FROM} value={form.from} onChange={(from) => setForm({ ...form, from })} />
+      {(!mixedAt || setAt) && <ChipGroup label="Starter" options={FROM} value={form.from} onChange={(from) => setForm({ ...form, from })} />}
       {form.from === 'sachet' ? (
         <p className="hint">Use as much as the packet says for your milk. A first batch from a dried sachet is usually slower than the ones made from it.</p>
       ) : (
@@ -153,7 +162,9 @@ function StarterCard({ form, setForm, outcome }: CalcProps) {
           <p className="hint">
             {dose !== null && form.starterGrams !== null && `That is ${Math.round(dose)} g a litre. `}
             {USUAL_GRAMS_PER_LITRE} g a litre, about two tablespoons, is usual. Twice as much saves only about a tenth of the time.
+            {outcome.doseLimit !== null && ` This is outside what can be estimated, so ${outcome.doseLimit} g a litre is used.`}
           </p>
+          <p className="hint">Use plain yogurt less than a week old, spooned out before anyone eats from the jar. If batches get slower or taste wrong, start again with a fresh culture.</p>
           {form.starterGrams !== null && (
             <button type="button" className="link" onClick={() => setForm({ ...form, starterGrams: null })}>
               Back to the usual amount
@@ -205,7 +216,7 @@ function BatchCard({ form, setForm, outcome, mixedAt, setAt, onMixed, onSet, onD
         value={form.extraHours}
         suffix="h"
         placeholder="0"
-        hint="The longer it stays warm, the sourer it gets, until the whey separates. How sour is your taste: no measurements were found to give you a number."
+        hint={`The longer it stays warm, the sourer it gets, until the whey separates. How sour is your taste: no measurements were found to give you a number.${parseFloat(form.extraHours) > MAX_EXTRA_HOURS ? ` Only ${MAX_EXTRA_HOURS} h is counted.` : ''}`}
         onChange={(extraHours) => setForm({ ...form, extraHours })}
       />
       <Note kind="care">
@@ -213,7 +224,7 @@ function BatchCard({ form, setForm, outcome, mixedAt, setAt, onMixed, onSet, onD
       </Note>
       <Note kind="warn">
         <p>
-          {result?.giveUpHours != null && `If it still pours like milk after about ${formatHours(result.giveUpHours)}, throw it away. `}
+          {result && `If it still pours like milk after about ${formatHours(result.giveUpHours)}, throw it away. `}
           Throw it away if it has mould, a pink or orange colour, or smells bad.
         </p>
       </Note>
@@ -262,12 +273,12 @@ function Assumptions({ units }: { units: Units }) {
       <summary>How the estimate is made</summary>
       <ul className="plain">
         <li>“Set” means pH 4.6, where milk protein gels. Temperature follows timed batches kept between {temp(36, units)} and {temp(44, units)}: 10 °C cooler takes a little under twice as long.</li>
-        <li>Those batches used laboratory and factory cultures. Yours may be slower or faster, which is why your own timed batch counts most.</li>
+        <li>Nearly all of those batches used commercial cultures, not yogurt from a last batch. Yours may be slower or faster, which is why your own timed batch counts most.</li>
         <li>The effect of the starter amount is worked out from how fast the bacteria double, not measured.</li>
-        <li>The sachet time is the middle of what one supplier says. The room-temperature time is too, and its change with temperature is borrowed from the warm cultures.</li>
+        <li>The sachet time is what one supplier says, 8 to 12 hours. The room-temperature time is a rough middle of the same supplier’s figures, and its change with temperature is borrowed from the warm cultures.</li>
         <li>The milk is taken to be at the set temperature when the starter goes in. A few cold spoonfuls from the fridge cool it by about a degree, which is not counted.</li>
-        <li>Whole or skimmed milk does not change the time here: one study found whole milk 11 minutes slower, another half an hour faster. Protein and the kind of milk are left out for the same reason, and no timings were found for soya.</li>
-        <li>The “likely” times run from a quarter shorter to half as long again, or a fifth either way once you have timed a batch. That is a judgement.</li>
+        <li>Whole or skimmed milk does not change the time here: one study found whole milk 11 minutes slower, another half an hour faster. Added milk powder or protein may slow it a little, which is not counted. No timings were found for soya.</li>
+        <li>The “likely” times are a judgement, and so is when to give up. Producers allow only two hours past the expected time; this allows longer until you have timed a batch, because your starter’s speed is not known.</li>
       </ul>
       <p>
         <a href={MODEL_NOTE} rel="noreferrer">

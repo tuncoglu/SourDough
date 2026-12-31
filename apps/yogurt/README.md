@@ -31,8 +31,9 @@ npm run icons      # regenerate public/icons (no dependencies)
 
 - It calculates live: there is no Calculate button, so a result is never out of date.
 - There are two kinds of culture, not ten: nothing was found to tell Bulgarian from Greek or skyr by their time. The milk is not asked about for the same reason.
-- "It has just set" stores the hours, temperature and starter of that batch, and later estimates are scaled to it. A time that cannot be right is ignored.
+- "It has just set" stores the hours, temperature and starter of that batch, and later estimates are scaled to it. A time that cannot be right is ignored. While the clock runs, the kind of culture and starter cannot be switched, and the page says the numbers belong to that batch, so the stored conditions are the right ones.
 - A sachet uses its own figure and ignores your timed batch, which was made with live yogurt.
+- The temperature field takes nearly any number on purpose. A figure it refused would leave the usual temperature in use, and a wrong time on the page.
 - No time is given for a warm culture below 30 °C or above 46 °C, or a room-temperature one outside 15 to 30 °C.
 - How much sourer it gets per hour is not estimated. The person types the extra hours they like.
 - Sources, and what is judgement: `research/fermentation/yogurt_set_time.md`.

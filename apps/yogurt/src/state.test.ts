@@ -17,6 +17,7 @@ describe('stored state', () => {
   it('survives garbage', () => {
     expect(normalizeState(null)).toEqual(DEFAULT_STATE);
     expect(normalizeState({ form: { culture: 'x', tempC: { warm: 'hot', room: 900 }, milkLitres: 'abc', last: 3 }, mixedAt: 'x', setAt: 4 })).toEqual(DEFAULT_STATE);
+    expect(normalizeState({ form: { tempC: { warm: 3 } } }).form.tempC.warm).toBe(3);
   });
 
   it('forgets a clock from last week, or one that never started', () => {

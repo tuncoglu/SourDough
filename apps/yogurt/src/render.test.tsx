@@ -55,12 +55,24 @@ describe('calculator', () => {
     expect(out).not.toContain('How long my last batch took');
   });
 
-  it('a room-temperature culture is marked as rough and gets no throw-away time', () => {
+  it('a room-temperature culture is marked as a guide only', () => {
     const out = render({ culture: 'room' });
-    expect(out).toContain('much rougher');
-    expect(out).toContain('cool it to 22°C');
-    expect(out).toContain('Throw it away if it has mould');
-    expect(out).not.toContain('pours like milk');
+    for (const t of ['only a guide', 'cool it to 22°C', 'pours like milk after about 48 h', 'Throw it away if it has mould']) expect(out).toContain(t);
+  });
+
+  it('a batch on the clock cannot change its kind, and says whose numbers these are', () => {
+    const running = render({}, { mixedAt: hoursAgo(2) });
+    expect(running).toContain('The clock is running');
+    expect(running).not.toContain('Dried sachet');
+    expect(render({}, { mixedAt: hoursAgo(6), setAt: hoursAgo(1) })).toContain('Dried sachet');
+    expect(render()).not.toContain('The clock is running');
+  });
+
+  it('says what it does with amounts and temperatures at the edge', () => {
+    expect(render({ starterGrams: '2' })).toContain('so 5 g a litre is used');
+    expect(render({ extraHours: '60' })).toContain('Only 48 h is counted');
+    expect(render({ tempC: { warm: 45, room: null } })).toContain('no timed batches were found');
+    expect(render({ tempC: { warm: 3, room: null } })).toContain('Too cool to give a time');
   });
 
   it('uses your own batch, and says when it cannot', () => {
