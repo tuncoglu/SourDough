@@ -1,18 +1,23 @@
 /**
- * What the app remembers: the dough as last typed, and when it was mixed.
+ * What the app remembers: the dough as last typed, when it was mixed, and the
+ * local weather if the person turned it on.
  * Everything is validated on the way back in.
  */
 import { MAX_FLOURS, type FlourRow } from '@sourdough/calc/lib/breadPlan';
 import { findFlour } from '@sourdough/calc/lib/flourSearch';
 import { DEFAULT_READY_FORM, type ReadyForm } from '@sourdough/calc/lib/readyTime';
+import { normalizeWeather, type Weather } from '@sourdough/core/weather';
 
 export interface AppState {
   form: ReadyForm;
   /** When the dough was mixed (ISO), so the clock survives closing the app. */
   mixedAt: string | null;
+  /** The person turned on the local weather as the room temperature when none is typed. */
+  useWeather: boolean;
+  weather: Weather | null;
 }
 
-export const DEFAULT_STATE: AppState = { form: DEFAULT_READY_FORM, mixedAt: null };
+export const DEFAULT_STATE: AppState = { form: DEFAULT_READY_FORM, mixedAt: null, useWeather: false, weather: null };
 
 const isNum = (v: unknown): v is string => typeof v === 'string' && v.length <= 9 && /^\d*\.?\d*$/.test(v);
 const flourOk = (label: unknown): label is string => typeof label === 'string' && findFlour(label).label === label;
@@ -61,7 +66,8 @@ function normalizeMixedAt(raw: unknown, now: number): string | null {
 
 export function normalizeState(raw: unknown, now = Date.now()): AppState {
   const r = obj(raw);
-  return { form: normalizeForm(r.form), mixedAt: normalizeMixedAt(r.mixedAt, now) };
+  const useWeather = r.useWeather === true;
+  return { form: normalizeForm(r.form), mixedAt: normalizeMixedAt(r.mixedAt, now), useWeather, weather: useWeather ? normalizeWeather(r.weather) : null };
 }
 
 /** The first version of the app kept water, starter and salt as percentages. Turn that loaf into grams. */
@@ -75,13 +81,15 @@ export function fromV1(raw: unknown, now = Date.now()): AppState {
   const starter = pct(old.starterPct);
   const salt = pct(old.saltPct);
   const jarWater = pct(old.starterHydration);
-  if (!(flour > 0) || !water || !starter || !jarWater || salt === null) return { ...DEFAULT_STATE, mixedAt: normalizeMixedAt(r.mixedAt, now) };
+  // Its "detect automatically" was the same choice under another name.
+  const kept = { mixedAt: r.mixedAt, useWeather: r.autoDetect === true, weather: r.weather };
+  if (!(flour > 0) || !water || !starter || !jarWater || salt === null) return normalizeState({ ...kept }, now);
   const starterGrams = (flour * starter) / 100;
   const g = (n: number, step = 1) => String(Math.round(n / step) * step);
   const temp = typeof old.waterTempOverride === 'string' && old.waterTempOverride.trim() !== '' ? Number(old.waterTempOverride) : null;
   return normalizeState(
     {
-      mixedAt: r.mixedAt,
+      ...kept,
       form: {
         flours,
         waterGrams: g((flour * water) / 100),

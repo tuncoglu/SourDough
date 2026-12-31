@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { archiveUrl, detectWeather, normalizeWeather, parseHourly, parsePlace, parseTemp, placeUrl, roundCoord, tapTempFromDaily, weatherUrl } from '../src/weather';
+import { archiveUrl, detectWeather, normalizeWeather, parseHourly, parsePlace, parseTemp, placeUrl, roundCoord, tapTempFromDaily, weatherUrl, outdoorMean } from '../src/weather';
 
 const response = {
   current: { temperature_2m: 11.4 },
@@ -140,5 +140,28 @@ describe('normalizeWeather', () => {
     expect(normalizeWeather({ ...base, place: { countryCode: 5 }, tapTempC: 999 })).toEqual({ tempC: 10, at: 1, hourly: [{ datetime: '2026-10-28T00:00', tempC: 9 }] });
     expect(normalizeWeather({ tempC: 'hot' })).toBeNull();
     expect(normalizeWeather(null)).toBeNull();
+  });
+});
+
+describe('outdoorMean', () => {
+  const now = new Date(2026, 11, 31, 12, 30).getTime();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hour = (i: number) => {
+    const d = new Date(2026, 11, 31, 12 + i);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  };
+  const hourly = Array.from({ length: 72 }, (_, i) => ({ datetime: hour(i - 12), tempC: i < 12 ? 50 : i < 24 ? 4 : i < 36 ? 8 : 50 }));
+
+  it('averages the next 24 hours and nothing else', () => {
+    expect(outdoorMean({ tempC: 9, hourly, at: now }, now)).toBe(6);
+  });
+  it('still works from a stored forecast when offline, but not for ever', () => {
+    expect(outdoorMean({ tempC: 9, hourly, at: now - 20 * 3_600_000 }, now)).toBe(6);
+    expect(outdoorMean({ tempC: 9, hourly, at: now - 72 * 3_600_000 }, now)).toBeNull();
+  });
+  it('falls back to the reading only while it is fresh', () => {
+    expect(outdoorMean({ tempC: 9, hourly: [], at: now - 3_600_000 }, now)).toBe(9);
+    expect(outdoorMean({ tempC: 9, hourly: [], at: now - 5 * 3_600_000 }, now)).toBeNull();
+    expect(outdoorMean(null, now)).toBeNull();
   });
 });

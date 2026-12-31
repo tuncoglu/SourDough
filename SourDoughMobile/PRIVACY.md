@@ -68,8 +68,8 @@ anything is.
 The calculators are also available in a web browser, at sourdoughcalculator.uk
 and its subdomains (bread, yogurt, lactoferment and pasta). They work the same
 way: no account, no analytics, everything you save stays in your browser, and
-location is only used, and the services above only contacted, when you tap
-the button for it. Their own section, with details, is at
+location is only used, and the services above only contacted, once you turn
+that on with a button. Their own section, with details, is at
 https://sourdoughcalculator.uk/privacy.
 
 ## Data sharing

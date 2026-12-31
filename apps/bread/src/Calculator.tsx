@@ -6,7 +6,6 @@ import type { HardnessChoice } from '@sourdough/calc/lib/hardnessFor';
 import { formatHours } from '@sourdough/calc/lib/lazyMethod';
 import { formatTemp, formatWeight } from '@sourdough/calc/lib/unitConversion';
 import {
-  ASSUMED_ROOM_C,
   LONG_RISE_HOURS,
   REFERENCE,
   jarHydration,
@@ -20,12 +19,20 @@ import type { Settings, Units } from '@sourdough/core/settings';
 import { ChipGroup, KV, Note, NumField } from '@sourdough/ui/components';
 import { TempField } from './TempField';
 
+/** The room temperature in use, and where it came from. */
+export interface Room {
+  tempC: number;
+  source: 'typed' | 'weather' | 'assumed';
+}
+
 export interface CalcProps {
   form: ReadyForm;
   setForm: (f: ReadyForm) => void;
   settings: Settings;
   setSettings: (s: Settings) => void;
   outcome: ReadyOutcome;
+  room: Room;
+  weather: { on: boolean; busy: boolean; error: string | null; turnOn: () => void; turnOff: () => void };
   hardness: HardnessChoice;
   now: Date;
   mixedAt: Date | null;
@@ -52,7 +59,7 @@ const MISSING: Record<Missing, string> = {
 };
 
 /** The answer, kept in view while the numbers below it change. */
-export function Headline({ outcome, settings, now, mixedAt }: Pick<CalcProps, 'outcome' | 'settings' | 'now' | 'mixedAt'>) {
+export function Headline({ outcome, settings, room, now, mixedAt }: Pick<CalcProps, 'outcome' | 'settings' | 'room' | 'now' | 'mixedAt'>) {
   const { result, missing, stalledAtC } = outcome;
   if (!result) {
     return (
@@ -73,6 +80,7 @@ export function Headline({ outcome, settings, now, mixedAt }: Pick<CalcProps, 'o
         {mixedAt ? (left > 0.25 ? `about ${formatHours(left)} to go` : 'look at it now') : `around ${whenLabel(readyAt, now)} if you mix now`}
         {`, likely between ${whenLabel(around(start, result.likely.from), now)} and ${whenLabel(around(start, result.likely.to), now)}`}
       </p>
+      {room.source === 'weather' && <p className="ready-when">Kitchen taken as {typedTemp(room.tempC, settings.units)}, from your local weather. If it is warmer than that, type it below: the time will be shorter.</p>}
     </section>
   );
 }
@@ -96,25 +104,45 @@ function FlourSelect({ id, label, value, onChange }: { id: string; label: string
   );
 }
 
-function RoomCard({ settings, setSettings }: CalcProps) {
-  const set = settings.kitchenTempC > 0;
+function RoomCard({ settings, setSettings, room, weather }: CalcProps) {
+  const typed = room.source === 'typed';
+  const shown = typedTemp(room.tempC, settings.units);
+  const hint = {
+    typed: `Where the bowl stands.${weather.on ? ' Clear it to go back to your local weather.' : ''}`,
+    weather: `From your local weather: the average outdoors for the next 24 hours. A kitchen is often warmer than that even with the heating off, so type its temperature if you know it.`,
+    assumed: `Not set, so ${shown} is assumed.`,
+  }[room.source];
   return (
     <fieldset className="card">
       <legend>Kitchen</legend>
       <TempField
         label="Room temperature"
-        valueC={set ? settings.kitchenTempC : null}
+        valueC={typed ? settings.kitchenTempC : null}
         units={settings.units}
         min={1}
         max={60}
-        placeholder={formatTemp(ASSUMED_ROOM_C, settings.units, 0)}
-        hint={
-          set
-            ? 'Where the bowl stands. This matters more than anything else here.'
-            : `Not set, so ${formatTemp(ASSUMED_ROOM_C, settings.units, 0)} is assumed. This matters more than anything else here.`
-        }
+        placeholder={room.source === 'weather' ? `${shown} from the weather` : shown}
+        hint={`${hint} This matters more than anything else here.`}
         onChange={(c) => setSettings({ ...settings, kitchenTempC: c ?? 0 })}
       />
+      {!typed && !weather.on && (
+        <>
+          <button type="button" className="btn btn-small" onClick={weather.turnOn} disabled={weather.busy}>
+            {weather.busy ? 'Reading the weather…' : 'Use my local weather'}
+          </button>
+          <p className="hint">Sends your location, rounded to about 1 km, to open-meteo.com now and when you open this page later. Typing a temperature always wins.</p>
+        </>
+      )}
+      {!typed && weather.on && (
+        <button type="button" className="link" onClick={weather.turnOff}>
+          Stop using the weather
+        </button>
+      )}
+      {!typed && weather.error && (
+        <p className="error" role="status">
+          {weather.error}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -240,7 +268,7 @@ function driverLabel(d: Driver, p: CalcProps): string {
   const t = outcome.totals!;
   switch (d.key) {
     case 'room':
-      return `Kitchen at ${typedTemp(settings.kitchenTempC || ASSUMED_ROOM_C, settings.units)}`;
+      return `Kitchen at ${typedTemp(p.room.tempC, settings.units)}`;
     case 'water':
       return `Water at ${typedTemp(form.waterTempC!, settings.units)}`;
     case 'starterCold':
@@ -346,7 +374,7 @@ export function Assumptions() {
 export function Calculator(p: CalcProps) {
   return (
     <div className="stack">
-      <Headline outcome={p.outcome} settings={p.settings} now={p.now} mixedAt={p.mixedAt} />
+      <Headline outcome={p.outcome} settings={p.settings} room={p.room} now={p.now} mixedAt={p.mixedAt} />
       <RoomCard {...p} />
       <FlourCard {...p} />
       <WaterCard {...p} />
