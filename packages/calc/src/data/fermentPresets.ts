@@ -37,7 +37,7 @@ export const FERMENT_PRESETS: Record<string, FermentPreset> = {
       'Massage salt into shredded cabbage until it feels wet and brine pools at the bottom when squeezed.',
       'Pack tightly — eliminate air pockets. Use a weight to keep cabbage submerged.',
       'Caraway seeds and juniper berries are traditional additions.',
-      '🔬 A commercial starter culture reliably speeds the start (pH below 4.0 within a day vs ~3 days spontaneous — Müller et al. 2018). Backslopping with fully sour brine is a different thing and often a downgrade: above ~0.3% acidity it suppresses Leuconostoc mesenteroides, the initiator that builds kraut aroma, and gives poorer quality (FAO). If you backslop, use a fresh, mild brine.',
+      '🔬 A commercial starter culture speeds the start: in one trial the pH fell below 4.0 within a day, against about 3 days without (Müller et al. 2018). Backslopping with fully sour brine is a different thing and often a downgrade: above ~0.3% acidity it suppresses Leuconostoc mesenteroides, the initiator that builds kraut aroma, and gives poorer quality (FAO). If you backslop, use a fresh, mild brine.',
       '🔬 LAB succession: Enterobacteriaceae (hrs 0–24) → Leuconostoc mesenteroides (days 1–3) → L. plantarum (day 4+).',
     ],
     healthNote: 'Fermented cabbage produces indole-3-lactic acid, phenyl-lactic acid & GABA — bioactive compounds linked to gut barrier integrity and anti-inflammatory effects (Wei et al. 2025).',

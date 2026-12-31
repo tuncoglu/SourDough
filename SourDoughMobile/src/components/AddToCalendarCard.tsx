@@ -108,7 +108,7 @@ export function AddToCalendarCard(props: Props) {
         <Text style={{ color: colors.terracotta, fontWeight: '700' }}>
           {Math.round(results.estimatedDays)} days
         </Text>
-        . Starting today, it should be ready on{' '}
+        . Starting today, it should taste sour around{' '}
         <Text style={{ color: colors.espresso, fontWeight: '700' }}>
           {formatEventDate(readyDate)}
         </Text>
@@ -121,12 +121,12 @@ export function AddToCalendarCard(props: Props) {
         onPress={() => openEvent('ready')}
         activeOpacity={0.8}
         accessibilityRole="button"
-        accessibilityLabel={`Add ready-day reminder to Google Calendar for ${formatEventDate(readyDate)}`}
+        accessibilityLabel={`Add a likely-sour reminder to Google Calendar for ${formatEventDate(readyDate)}`}
       >
         <View style={styles.btnRow}>
           <Icon name="bell-outline" size={18} color={colors.white} />
           <Text style={[styles.primaryBtnText, { color: colors.white }]}>
-            Remind me when it's ready
+            Remind me when it should be sour
           </Text>
         </View>
         <Text style={[styles.primaryBtnSub, { color: colors.white }]}>
@@ -139,9 +139,9 @@ export function AddToCalendarCard(props: Props) {
         <SecondaryButton
           colors={colors}
           icon="silverware-fork-knife"
-          label="Taste check"
+          label="pH and taste check"
           sublabel={`day ${tasteDay} · ${formatEventDate(tasteDate)}`}
-          accessibilityLabel={`Add a taste-check reminder to Google Calendar on day ${tasteDay}`}
+          accessibilityLabel={`Add a pH and taste check reminder to Google Calendar on day ${tasteDay}`}
           onPress={() => openEvent('taste')}
         />
         <SecondaryButton

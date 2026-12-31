@@ -158,9 +158,10 @@ export function planLacto(input: LactoPlanInput): LactoPlan {
     ok: true,
     results,
     timing,
-    timeline: buildLactoTimeline(results.estimatedDays, method),
+    // A stalled jar has no schedule: 60 days is only where the estimate is capped.
+    timeline: timing.stalled ? [] : buildLactoTimeline(results.estimatedDays, method),
     advice: lactoAdvice(
-      method, salt, tempC, results.estimatedDays, unitSystem,
+      method, salt, tempC, unitSystem,
       veg.name,
       { min: style.saltPctMin, max: style.saltPctMax },
       input.prepSize,

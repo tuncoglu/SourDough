@@ -16,7 +16,7 @@
  */
 
 import { FermentMethod, LactoDayPoint, UnitSystem } from '../models/types';
-import { FermentTiming, readinessPH } from './lactoCalculations';
+import { FermentTiming, PH_CHECK_TEXT } from './lactoCalculations';
 import { formatTemp, formatWeight } from './unitConversion';
 
 /** Google Calendar "add event" template endpoint. */
@@ -221,9 +221,9 @@ function buildFermentDetails(
   const lines: string[] = [];
 
   const headlines: Record<FermentEventKind, string> = {
-    taste: `${input.presetEmoji} ${input.presetName} — first taste check`,
+    taste: `${input.presetEmoji} ${input.presetName} — first pH and taste check`,
     span: `${input.presetEmoji} ${input.presetName} — fermenting`,
-    ready: `${input.presetEmoji} ${input.presetName} — ready to taste`,
+    ready: `${input.presetEmoji} ${input.presetName} — likely sour, check it`,
   };
   lines.push(headlines[kind]);
   lines.push(`${input.presetName} · ${METHOD_LABELS[input.method]}`);
@@ -254,18 +254,11 @@ function buildFermentDetails(
 
   lines.push('');
   lines.push(
-    `Ready to refrigerate around day ${Math.round(input.estimatedDays)}; taste from day ${Math.round(input.estimatedDaysMin)}, `
+    `Likely sour around day ${Math.round(input.estimatedDays)}. Test the pH and taste from day ${Math.round(input.estimatedDaysMin)}; `
     + `leave it past day ${Math.round(input.estimatedDaysMax)} for a deeper sour.`,
   );
-  lines.push(
-    `Safe once pH drops below 4.6. At ${formatTemp(input.tempC, unit, 0)} this ferment tastes ready `
-    + `around pH ${readinessPH(input.tempC).toFixed(1)} (the sensory optimum is less sour in the cold), `
-    + 'so judge by taste rather than the clock.',
-  );
-  lines.push(
-    'The date above is when it is safe and ready — it keeps souring after that, so leave it '
-    + 'longer (or fridge it) whenever you like the taste.',
-  );
+  lines.push(PH_CHECK_TEXT);
+  lines.push('Move it to the fridge once the pH is right and you like the taste. It keeps souring slowly there.');
   lines.push('Keep everything submerged. Skim kahm yeast (harmless); discard if fuzzy mould appears.');
   lines.push('');
   lines.push(`From Dough & Ferment Calculators — ${input.siteUrl ?? DEFAULT_SITE_URL}/ferments`);
@@ -276,7 +269,7 @@ function buildFermentDetails(
 /**
  * Build the Google Calendar event for a ferment milestone.
  *
- * - `ready`: all-day reminder on the day the ferment should be done.
+ * - `ready`: all-day reminder on the day the ferment should taste sour.
  * - `taste`: all-day reminder when the ferment is first worth tasting.
  * - `span`: one all-day event stretched across the whole ferment (day 0 →
  *   ready day), so the jar shows up as a bar in the calendar.
@@ -295,9 +288,9 @@ export function buildFermentEvent(
   const total = Math.round(input.estimatedDays);
 
   const titles: Record<FermentEventKind, string> = {
-    taste: `${input.presetEmoji} ${input.presetName} — taste check`,
+    taste: `${input.presetEmoji} ${input.presetName} — pH and taste check`,
     span: `${input.presetEmoji} ${input.presetName} fermenting (day 0–${total})`,
-    ready: `${input.presetEmoji} ${input.presetName} ready — taste & refrigerate`,
+    ready: `${input.presetEmoji} ${input.presetName} likely sour — test pH & taste`,
   };
 
   const eventStart = kind === 'ready' ? ready : kind === 'taste' ? taste : start;
@@ -321,7 +314,7 @@ export function buildFermentCalendarUrl(
   return buildGoogleCalendarUrl(buildFermentEvent(kind, input));
 }
 
-/** Day the ferment is expected to be ready (all-day reminder date). */
+/** Day the ferment is expected to taste sour (all-day reminder date). */
 export function fermentReadyDate(input: FermentCalendarInput): Date {
   const start = startOfDay(input.startDate ?? new Date());
   return addDays(start, Math.max(1, Math.ceil(input.estimatedDays)));

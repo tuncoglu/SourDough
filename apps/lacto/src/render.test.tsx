@@ -44,6 +44,20 @@ describe('calculator', () => {
     expect(out).toContain('×1.44');
   });
 
+  it.each([[4, 'Too cold to give a date'], [45, 'Too warm for lactic acid bacteria']])('gives no schedule or multiplier at %i °C', (t, title) => {
+    const out = html(DEFAULT_LACTO_FORM, { kitchenTempC: t });
+    expect(out).toContain(title);
+    for (const s of ['Day 60', 'Infinity', 'Recipe baseline', 'calendar.google.com']) expect(out).not.toContain(s);
+    clean(out);
+  });
+
+  it('ties safety to a pH, never to a day', () => {
+    const out = html(DEFAULT_LACTO_FORM, { kitchenTempC: 12 });
+    expect(out).toContain('Likely sour in about');
+    expect(out).toContain('No date can tell you a jar is safe');
+    expect(out).not.toMatch(/safe by|by day \d|ready around pH|Stable below/i);
+  });
+
   it('asks for what is missing instead of showing a result', () => {
     const out = html({ ...DEFAULT_LACTO_FORM, vegWeight: '' });
     expect(out).toContain('Enter a weight for the vegetables.');
