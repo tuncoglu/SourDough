@@ -40,6 +40,13 @@ What the estimate in `packages/calc/src/lib/yogurtReady.ts`, shown on the yogurt
 - The last study is about 1.7 times slower at 37 °C than the others suggest. Cultures and doses differ that much, which is why the own-batch figure matters more than any refinement of the curve.
 - Published growth curves were tried and not used: they miss the timed batches in both directions. In [PMC9943998](https://pmc.ncbi.nlm.nih.gov/articles/PMC9943998/) growth in broth is nearly flat from 37 to 46 °C, while the time to set is not.
 
+## Milk fat
+Two direct comparisons, which point in opposite directions, both small:
+- From nearly no fat to 3.6 % fat took 11 min **longer** to reach pH 4.8, and coagulation started later ([2021, 10.1016/j.fbp.2020.07.020](https://doi.org/10.1016/j.fbp.2020.07.020), abstract only).
+- Milk with 2.8 % fat reached pH 4.7 in 5.4 h against 5.9 h with 0.5 %, so half an hour **shorter** ([PMC12155354](https://pmc.ncbi.nlm.nih.gov/articles/PMC12155354), untreated controls at 42 °C).
+
+Either is well inside the likely range, so the page does not ask. Fat changes how thick and creamy the yogurt is, not when it sets.
+
 ## Starter amount
 - [Peng, Horne & Lucey 2009](https://doi.org/10.3168/jds.2008-1221) moved the time to pH 4.6 from 250 to 500 min at 40 °C by changing the amount of culture alone. Only the abstract was read, and it does not give the amounts, so this shows that the effect is real and not its size.
 - The 10 % per doubling is an argument, not a measurement. Twice the bacteria is a head start of one doubling, which gives the logarithmic shape. The step of about half an hour at 42 °C is a round figure inside the 15 to 45 minutes that published growth rates suggest.

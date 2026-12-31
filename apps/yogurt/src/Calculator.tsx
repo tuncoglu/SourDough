@@ -266,7 +266,7 @@ function Assumptions({ units }: { units: Units }) {
         <li>The effect of the starter amount is worked out from how fast the bacteria double, not measured.</li>
         <li>The sachet time is the middle of what one supplier says. The room-temperature time is too, and its change with temperature is borrowed from the warm cultures.</li>
         <li>The milk is taken to be at the set temperature when the starter goes in. A few cold spoonfuls from the fridge cool it by about a degree, which is not counted.</li>
-        <li>Fat, protein and the kind of milk do not change the time here: the studies found little, or disagree. No timings were found for soya.</li>
+        <li>Whole or skimmed milk does not change the time here: one study found whole milk 11 minutes slower, another half an hour faster. Protein and the kind of milk are left out for the same reason, and no timings were found for soya.</li>
         <li>The “likely” times run from a quarter shorter to half as long again, or a fifth either way once you have timed a batch. That is a judgement.</li>
       </ul>
       <p>
