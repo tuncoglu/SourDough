@@ -17,7 +17,7 @@ import {
 } from '@sourdough/calc/lib/readyTime';
 import type { Settings, Units } from '@sourdough/core/settings';
 import { ChipGroup, KV, Note, NumField } from '@sourdough/ui/components';
-import { TempField } from './TempField';
+import { TempField } from '@sourdough/ui/TempField';
 
 /** The room temperature in use, and where it came from. */
 export interface Room {

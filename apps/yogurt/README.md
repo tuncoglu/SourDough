@@ -1,10 +1,10 @@
 # Yogurt Calculator
 
-Lives at https://yogurt.sourdoughcalculator.uk. Incubation time, starter, yield and a timeline for ten yogurt cultures (thermophilic and mesophilic) and eight milks. **Guidance, not guarantee.**
+Lives at https://yogurt.sourdoughcalculator.uk. One question: how long until the yogurt is set? Temperature and starter in, a time out, and a second time for those who like it sourer. **Guidance, not guarantee.**
 
-Offline-first, mobile-first PWA in the same family as the pasta app: Vite + React, static files with relative paths, a service worker written at build time, no backend, no accounts, no analytics. State and settings live in `localStorage` on this device. The only network call is the optional weather lookup, made only when you tap "Use my location for the forecast" (or turn on auto-detect), and only for mesophilic cultures, which ferment at room temperature.
+Offline-first, mobile-first PWA in the same family as the bread app: Vite + React, static files with relative paths, a service worker written at build time, no backend, no accounts, no analytics. State and settings live in `localStorage` on this device. It makes no network calls of its own and never asks for your location.
 
-The maths is `@sourdough/calc` (`../../packages/calc`), the same code the Expo app runs, so the numbers never disagree. The look is `@sourdough/ui`, and settings, storage, weather and the offline build are `@sourdough/core`. There is no npm workspace: the aliases are in `vite.config.ts` and `tsconfig.json`.
+The maths is `@sourdough/calc/lib/yogurtReady` (`../../packages/calc`). The phone app still runs the older `yogurtPlan`, so the two give different times. The look is `@sourdough/ui`, and settings, storage and the offline build are `@sourdough/core`. There is no npm workspace: the aliases are in `vite.config.ts` and `tsconfig.json`.
 
 ## Run
 
@@ -21,19 +21,21 @@ npm run icons      # regenerate public/icons (no dependencies)
 
 | Path | What |
 | --- | --- |
-| `src/form.ts` | The form and its rules: culture defaults, starter amounts that follow the milk volume until typed, stored-state validation |
-| `src/Calculator.tsx`, `src/Results.tsx` | The calculator screen and the result cards |
-| `src/display.ts` | Turns the engine's text (emoji, em dashes) into the design's plain sentences |
-| `src/SettingsPage.tsx` | Settings: kitchen temperature, theme, units, reset. Opens from the More tab (`MorePage` in `@sourdough/ui`), which also lists the other calculators; the bar is Calculator and More |
-| `src/store.ts` | Storage keys and the "is this weather still fresh" rule |
+| `src/Calculator.tsx` | The page: the answer on top, then temperature, starter, your last batch, sourness, tips, and how the estimate is made |
+| `src/App.tsx` | Tabs, the clock (starter in, set, in the fridge) and saving |
+| `src/state.ts` | What is remembered, its validation, and the move from the first version's form |
+| `src/store.ts` | Storage keys |
 | `scripts/make-icons.mjs` | The jar icon, drawn without dependencies |
 
 ## Behaviour worth knowing
 
 - It calculates live: there is no Calculate button, so a result is never out of date.
-- A thermophilic culture is held at its own temperature, so the weather and the kitchen do not change its time. A mesophilic culture uses the kitchen temperature from Settings if set, else the forecast if you asked for it, else 22 °C (and says so).
-- The time is an estimate (a Q10 model from the typical time at the ideal temperature) and is labelled as one. The set check, tilting the jar, is how you know it is done.
-- A weather reading older than three hours is ignored, because the forecast is read from "today".
+- There are two kinds of culture, not ten: nothing was found to tell Bulgarian from Greek or skyr by their time. The milk is not asked about for the same reason.
+- "It has just set" stores the hours, temperature and starter of that batch, and later estimates are scaled to it. A time that cannot be right is ignored.
+- A sachet uses its own figure and ignores your timed batch, which was made with live yogurt.
+- No time is given for a warm culture below 30 °C or above 46 °C, or a room-temperature one outside 15 to 30 °C.
+- How much sourer it gets per hour is not estimated. The person types the extra hours they like.
+- Sources, and what is judgement: `research/fermentation/yogurt_set_time.md`.
 
 ## Deploying
 

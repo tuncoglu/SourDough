@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Units } from '@sourdough/core/settings';
-import { NumField } from '@sourdough/ui/components';
+import { NumField } from './components';
 
 const toShown = (c: number, units: Units) => Math.round((units === 'imperial' ? (c * 9) / 5 + 32 : c) * 10) / 10;
 const toC = (n: number, units: Units) => (units === 'imperial' ? ((n - 32) * 5) / 9 : n);

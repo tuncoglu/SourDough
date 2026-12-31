@@ -317,3 +317,13 @@ button.olink b { color: var(--muted); font-size: 1.6rem; font-weight: 400; }
   font-weight: 700; border: 0; border-radius: 10px; background: var(--brand); color: var(--brand-ink); cursor: pointer;
 }
 @media (display-mode: standalone) { .store-links { display: none; } }
+
+/* The answer stays in view while the inputs under it change. */
+.card.ready {
+  position: sticky; top: 0; z-index: 4; padding: 10px 14px;
+  background: var(--ready-bg); color: var(--ready-ink); border: 2px solid var(--ready-ink);
+}
+.ready p { margin: 0; }
+.ready-label { font-weight: 700; }
+.ready .ready-num { font-size: 2.4rem; font-weight: 800; line-height: 1.15; }
+.ready-when { font-size: 0.95rem; }

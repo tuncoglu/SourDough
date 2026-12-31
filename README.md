@@ -73,11 +73,16 @@ The calculators come in two forms that share one set of baking rules
 - **Shared code** — each app is a Vite + React build on `packages/calc` (rules), `packages/core` (settings, storage, weather, offline build) and `packages/ui` (look)
 
 ### 🥛 Yogurt Calculator
+
+**On the web: one question, "how long until the yogurt is set?"**
+- **Temperature and starter in, hours out** — fitted to timed batches from published studies, with a likely range
+- **Learns from your own batch** — press "It has just set" and the next estimate uses your starter and your oven
+- **Sour to taste** — add the hours you like after it sets, and it tells you when to take it out
+- **Honest limits** — no time where the culture may die or is too slow to be safe, and a time to give up on a batch that has not set. Sources: `research/fermentation/yogurt_set_time.md`
+
+**In the Android app (the fuller, older calculator)**
 - **10 starter cultures** — thermophilic and mesophilic, each with its own incubation model
-- **Milk picker** — cow, goat, sheep, and plant-based milks with adjusted yield
-- **Incubation timeline** — target window, min/max range, and temperature cap
-- **Yield & nutrition** — accounts for evaporation and straining losses
-- **Previous-batch starter** — use yesterday's yogurt as today's inoculum
+- **Milk picker, yield and nutrition, timeline, previous-batch starter**
 
 ### 🥬 Lacto-Fermentation Calculator
 - **7+ ferment styles** — dry salt, brine, and mash methods with volume conversion
