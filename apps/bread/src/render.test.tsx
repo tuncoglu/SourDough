@@ -4,18 +4,24 @@ import { describe, expect, it } from 'vitest';
 import { hardnessFor } from '@sourdough/calc/lib/hardnessFor';
 import { ASSUMED_ROOM_C, DEFAULT_READY_FORM, readyTime, type ReadyForm } from '@sourdough/calc/lib/readyTime';
 import { DEFAULT_SETTINGS, type Settings } from '@sourdough/core/settings';
-import { Calculator } from './Calculator';
+import { Calculator, type Room } from './Calculator';
 import { SettingsPage } from './SettingsPage';
 
 const NOW = new Date(2026, 9, 28, 9, 0);
 
-function render(over: Partial<ReadyForm> = {}, settingsOver: Partial<Settings> = {}, mixedAt: Date | null = null, now = NOW): string {
+function render(over: Partial<ReadyForm> = {}, settingsOver: Partial<Settings> = {}, mixedAt: Date | null = null, now = NOW, outdoorsC: number | null = null): string {
   const settings = { ...DEFAULT_SETTINGS, ...settingsOver };
   const form = { ...DEFAULT_READY_FORM, ...over };
   const hardness = hardnessFor({ manualMgL: settings.waterHardnessMgL, postcode: settings.postcode });
-  const outcome = readyTime(form, { roomTempC: settings.kitchenTempC || ASSUMED_ROOM_C, hardness: hardness.hardness, unitSystem: settings.units });
+  const room: Room = settings.kitchenTempC
+    ? { tempC: settings.kitchenTempC, source: 'typed' }
+    : outdoorsC !== null
+      ? { tempC: outdoorsC, source: 'weather' }
+      : { tempC: ASSUMED_ROOM_C, source: 'assumed' };
+  const weather = { on: outdoorsC !== null, busy: false, error: null, turnOn: () => {}, turnOff: () => {} };
+  const outcome = readyTime(form, { roomTempC: room.tempC, hardness: hardness.hardness, unitSystem: settings.units });
   const out = renderToString(
-    <Calculator form={form} setForm={() => {}} settings={settings} setSettings={() => {}} outcome={outcome} hardness={hardness} now={now} mixedAt={mixedAt} onMixed={() => {}} onNotMixed={() => {}} goSettings={() => {}} />,
+    <Calculator form={form} setForm={() => {}} settings={settings} setSettings={() => {}} outcome={outcome} room={room} weather={weather} hardness={hardness} now={now} mixedAt={mixedAt} onMixed={() => {}} onNotMixed={() => {}} goSettings={() => {}} />,
   ).replace(/<!-- -->/g, '');
   for (const bad of ['NaN', 'undefined', 'Infinity', 'null']) expect(out).not.toContain(bad);
   return out;
@@ -31,6 +37,19 @@ describe('calculator', () => {
   it('says the room temperature is assumed until it is set', () => {
     expect(render()).toContain('is assumed');
     expect(render({}, { kitchenTempC: 20 })).not.toContain('Not set, so');
+  });
+
+  it('uses the local weather until a temperature is typed, and says so', () => {
+    const out = render({}, {}, null, NOW, 12.5);
+    for (const s of ['Kitchen taken as 12.5°C, from your local weather', '12.5°C from the weather', 'Stop using the weather', 'Kitchen at 12.5°C']) expect(out).toContain(s);
+    const typed = render({}, { kitchenTempC: 20 }, null, NOW, 12.5);
+    expect(typed).not.toContain('Kitchen taken as');
+    expect(typed).toContain('Clear it to go back to your local weather');
+    expect(render()).toContain('Use my local weather');
+  });
+
+  it('copes with freezing weather', () => {
+    expect(render({}, {}, null, NOW, -5)).toContain('More than a day');
   });
 
   it('shows the true totals with a stiff starter of another flour', () => {

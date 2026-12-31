@@ -10,6 +10,8 @@ describe('state', () => {
     const s = {
       form: { ...DEFAULT_READY_FORM, waterTempC: 8.5, jar: { flourLabel: 'Italian Type 00 (118)', flourGrams: '180', waterGrams: '120' }, condition: 'active' as const },
       mixedAt: new Date(NOW - 3_600_000).toISOString(),
+      useWeather: true,
+      weather: { tempC: 7, hourly: [{ datetime: '2026-12-31T12:00', tempC: 7 }], at: NOW },
     };
     expect(normalizeState(JSON.parse(JSON.stringify(s)), NOW)).toEqual(s);
   });
@@ -40,6 +42,12 @@ describe('the first version’s loaf', () => {
     expect(f.flours[0]).toMatchObject({ label: 'Generic: Spelt Flour', grams: '400' });
     expect(f).toMatchObject({ waterGrams: '280', starterGrams: '100', waterTempC: 12, condition: 'active', saltGrams: '9', oilGrams: '0' });
     expect(f.jar).toMatchObject({ flourGrams: '100', waterGrams: '80' });
+  });
+
+  it('keeps the weather on only for someone who had it on', () => {
+    const weather = { tempC: 7, hourly: [], at: NOW };
+    expect(fromV1({ ...V1, autoDetect: true, weather }, NOW)).toMatchObject({ useWeather: true, weather: { tempC: 7 } });
+    expect(fromV1({ ...V1, autoDetect: false, weather }, NOW)).toMatchObject({ useWeather: false, weather: null });
   });
 
   it('gives the defaults when it cannot be read', () => {

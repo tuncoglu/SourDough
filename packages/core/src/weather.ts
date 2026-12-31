@@ -58,6 +58,24 @@ export function normalizeWeather(raw: unknown): Weather | null {
   return out;
 }
 
+/** A stored forecast still says something about today for this long. */
+const FORECAST_MAX_AGE_MS = 48 * 3_600_000;
+
+/**
+ * The outdoor temperature to stand in for an unheated room, to 0.1 °C: the mean
+ * of the next 24 hours, since a building smooths out the day and a rise runs for
+ * hours. With too little forecast, the reading itself while it is fresh; else null.
+ */
+export function outdoorMean(w: Weather | null, now: number): number | null {
+  if (!w || w.at > now + 60_000 || now - w.at > FORECAST_MAX_AGE_MS) return null;
+  const next = w.hourly.filter((h) => {
+    const t = new Date(h.datetime).getTime();
+    return t > now - 3_600_000 && t <= now + 23 * 3_600_000;
+  });
+  if (next.length >= 12) return Math.round((next.reduce((s, h) => s + h.tempC, 0) / next.length) * 10) / 10;
+  return now - w.at <= AUTO_TEMP_MAX_AGE_MS ? w.tempC : null;
+}
+
 export type DetectResult = ({ ok: true } & Weather) | { ok: false; reason: DetectFailure };
 
 export interface Position {
