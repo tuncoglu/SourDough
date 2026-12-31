@@ -9,8 +9,10 @@
 import {
   estimateFermentation,
   fermentAdvice,
+  hoursToRise,
   tempRateMultiplier,
   MAX_EFFECTIVE_TEMP_BREAD,
+  MAX_MIX_TEMP_BREAD,
   STALL_TEMP_BREAD,
 } from '../src/lib/calculations';
 import { runLazyLoaf, estimateLazyLoaf } from '../src/lib/lazyPlan';
@@ -34,15 +36,9 @@ describe('the rate curve', () => {
     }
   });
 
-  it('is strictly slower at 40 and 41 °C than at 38 °C', () => {
-    expect(tempRateMultiplier(40)).toBeLessThan(tempRateMultiplier(38));
-    expect(tempRateMultiplier(41)).toBeLessThan(tempRateMultiplier(40));
-  });
-
-  it('is zero at and above the stall temperature, and positive below it', () => {
-    expect(tempRateMultiplier(STALL_TEMP_BREAD)).toBe(0);
-    for (const t of [45, 50, 80, 100]) expect(tempRateMultiplier(t)).toBe(0);
-    expect(tempRateMultiplier(STALL_TEMP_BREAD - 0.1)).toBeGreaterThan(0);
+  it('is zero from 41 °C, where neither curve grows, and positive below it', () => {
+    for (const t of [41, 45, 50, 80, 100]) expect(tempRateMultiplier(t)).toBe(0);
+    expect(tempRateMultiplier(40.9)).toBeGreaterThan(0);
   });
 
   it('is never negative and stays finite', () => {
@@ -64,11 +60,25 @@ describe('the hours', () => {
     }
   });
 
-  it('hot dough takes longer, not less: 30 < 34 < 38 < 40 hours, then stalled', () => {
+  it('hot dough takes longer, not less: 30 < 34 < 35 °C, then no time at all', () => {
     expect(hours(34)).toBeGreaterThan(hours(30));
-    expect(hours(38)).toBeGreaterThan(hours(34));
-    expect(hours(40)).toBeGreaterThan(hours(38));
-    expect(estimateFermentation(STALL_TEMP_BREAD, 20, 70).stalled).toBe(true);
+    expect(hours(STALL_TEMP_BREAD)).toBeGreaterThan(hours(34));
+    for (const t of [35.5, 36, 38, 40, 41]) expect(estimateFermentation(t, 20, 70).stalled).toBe(true);
+  });
+
+  it('a hot mix in a cool room cools and rises, up to 45 °C', () => {
+    for (const t of [36, 41, 43, MAX_MIX_TEMP_BREAD]) {
+      const h = hoursToRise(4, t, 22);
+      expect(h).toBeGreaterThan(3);
+      expect(h).toBeLessThan(8);
+    }
+    expect(hoursToRise(4, MAX_MIX_TEMP_BREAD + 0.1, 22)).toBe(Infinity);
+  });
+
+  it('a cool dough in a hot room gets a time only if it is done before it is too hot', () => {
+    expect(hoursToRise(1, 20, 38)).toBeLessThan(3);
+    expect(hoursToRise(20, 20, 38)).toBe(Infinity);
+    expect(hoursToRise(4, 40, 38)).toBe(Infinity); // cooling, but never below 35 °C
   });
 
   it('is not stalled in the working range, and 26 °C is still 4 h', () => {

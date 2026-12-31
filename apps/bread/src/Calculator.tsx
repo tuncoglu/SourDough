@@ -64,7 +64,7 @@ export function Headline({ outcome, settings, room, now, mixedAt }: Pick<CalcPro
   if (!result) {
     return (
       <section className="card ready" aria-label="Ready to shape" role="status">
-        <p className="ready-label">{stalledAtC !== null ? 'Too hot to rise' : 'Ready to shape in'}</p>
+        <p className="ready-label">{stalledAtC !== null ? 'Too hot to give a time' : 'Ready to shape in'}</p>
         <p>{stalledAtC !== null ? tooHotNote(stalledAtC, settings.units) : missing ? MISSING[missing] : 'Check the amounts below: no time can be worked out from them.'}</p>
       </section>
     );
@@ -357,7 +357,7 @@ export function Assumptions() {
       <ul className="plain">
         <li>Four hours at 26 °C is the starting point, scaled by temperature, starter, flour, salt and water. The four hours, and the starter, flour and water scaling, are judgement, not measurements.</li>
         <li>Temperature follows the growth of a sourdough yeast and a sourdough bacterium, measured in broth. Salt follows gas measured in dough made with baker’s yeast.</li>
-        <li>Below about 10 °C the times are rough. Above about 34 °C do not rely on them.</li>
+        <li>Below about 10 °C the times are rough. Above about 30 °C they are less certain, and a dough that stays above 35 °C gets none.</li>
         <li>It cannot tell when your dough is ready to shape. Go by how the dough looks and feels.</li>
         <li>The dough drifts from its mixing temperature to the room’s. How fast is worked out from its weight, not measured.</li>
         <li>The starter is taken to be healthy. One left unfed for a week or more is weaker, and slower than this.</li>

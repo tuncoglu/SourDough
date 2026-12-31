@@ -72,10 +72,10 @@ describe('readyTime', () => {
     expect(at({ saltGrams: '', oilGrams: '', butterGrams: '' }).result).not.toBeNull();
   });
 
-  it('gives no time for a dough too hot to rise, but still the totals', () => {
+  it('gives no time for a dough too hot for an estimate, but still the totals', () => {
     const o = at({}, 45);
     expect(o.result).toBeNull();
-    expect(o.stalledAtC).toBeGreaterThanOrEqual(41);
+    expect(o.stalledAtC).toBeGreaterThan(35);
     expect(o.totals).not.toBeNull();
   });
 

@@ -79,9 +79,9 @@ describe('calculator', () => {
     expect(out).not.toContain('Your dough');
   });
 
-  it('a dough too hot to rise says so, and gives no time', () => {
+  it('a dough too hot for an estimate says so, and gives no time', () => {
     const out = render({}, { kitchenTempC: 45 });
-    expect(out).toContain('Too hot to rise');
+    expect(out).toContain('Too hot to give a time');
     expect(out).not.toContain('mix now');
   });
 

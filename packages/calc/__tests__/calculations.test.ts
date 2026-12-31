@@ -107,13 +107,10 @@ describe('estimateFermentation', () => {
     expect(hours).toBeLessThanOrEqual(18);
   });
 
-  it('caps runaway acceleration above ~38°C', () => {
-    const at38 = estimateFermentation(38, 20, 70, 'Generic: Bread Flour');
-    const at45 = estimateFermentation(45, 20, 70, 'Generic: Bread Flour');
-    // Without a cap, pure Q10 would give ~1.4h at 45°C; the penalty keeps
-    // the estimate above the static floor and well above the raw curve.
-    expect(at45.hours).toBeGreaterThanOrEqual(1.5);
-    expect(at45.hours).toBeGreaterThan(at38.hours * 0.6);
+  it('does not speed up without limit in the heat: slower at 35 °C than at 29 °C, no time at 38 °C', () => {
+    const at = (t: number) => estimateFermentation(t, 20, 70, 'Generic: Bread Flour').hours;
+    expect(at(35)).toBeGreaterThan(at(29));
+    expect(at(38)).toBe(Infinity);
   });
 
   it('shortens time when warm', () => {
