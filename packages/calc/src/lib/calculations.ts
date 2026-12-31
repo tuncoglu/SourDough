@@ -5,9 +5,6 @@
 import {
   RecipeInputs,
   IngredientResults,
-  DynamicFermentation,
-  FermentationProfilePoint,
-  HourlyPoint,
   CalculationResults,
   WaterHardness,
   FlourBlendEntry,
@@ -39,27 +36,8 @@ const BASE_FERMENTATION_HOURS = 4.0;
 /** Minimum feasible fermentation time (hours) regardless of conditions. */
 const MIN_FERMENTATION_HOURS = 2.0;
 
-/** Thermal time constant (hours) — how fast dough temperature drifts
- *  toward ambient. Calibrated for a typical 1–2 kg dough mass; smaller
- *  or larger masses have different thermal time constants. */
-export const TAU = 1.5;
-
-/** Q10 coefficient — fermentation rate multiplier per 10°C.
- *  Reference: bread science literature (Collar, 2003; Gisslen 9th ed.). */
-export const Q10 = 2.5;
-
-/** Reference temperature for the Q10 model (°C). */
+/** Temperature at which the rate curve equals 1 (°C). */
 export const T_BASE = 26.0;
-
-/** Baseline fermentation target (hours) — the "4-hour benchmark" at 26°C. */
-export const TARGET_HOURS = 4.0;
-
-/** Integration time step for dynamic fermentation model (hours). 15 min. */
-export const DT = 0.25;
-
-/** Maximum integration steps before giving up (100h at DT=0.25 = 400 steps).
- *  Beyond this the estimate is meaningless — fermentation would take >4 days. */
-const MAX_STEPS = 400;
 
 /** Proof time ≈ 60% of bulk fermentation duration.
  *  Heuristic — the shaped loaf typically proofs faster than bulk because
@@ -80,15 +58,23 @@ export function computeVitalityFactor(starterHoursSinceFed?: number): number {
   return 0.65;
 }
 
+/** Salt level (% of all the flour) the 4 h baseline is stated for. */
+export const BASE_SALT_PCT = 2.0;
+
+/** Share of gas production lost per (salt %)². See computeSaltRate. */
+const SALT_LOSS = 0.021;
+
 /**
- * Fermentation rate penalty for oil/fat content.
- * Fat coats gluten strands and slows yeast activity.
+ * Rate multiplier for salt, relative to a normal 2 % dough.
+ *
+ * Fitted to gas volumes measured in wheat dough (Carcea et al. 2020, Foods 9(7):952): 2 to 4 % less
+ * gas at 1.5 % salt and 16 to 22 % less at 3 %, against no salt. That was baker's yeast over 3 h; no
+ * such figures were found for sourdough. Another study (Belz et al. 2017) found a far larger drop
+ * (-56 % at 1.73 %), so the size of this is uncertain; the direction is not.
  */
-export function computeOilRate(oilPct?: number): number {
-  const oil = oilPct ?? 0;
-  if (oil >= 10) return 0.85;
-  if (oil >= 5) return 0.92;
-  return 1.0;
+export function computeSaltRate(saltPct: number = BASE_SALT_PCT): number {
+  const gas = (s: number) => Math.max(0.1, 1 - SALT_LOSS * s * s);
+  return gas(Math.max(0, saltPct)) / gas(BASE_SALT_PCT);
 }
 
 /**
@@ -109,25 +95,70 @@ export function computeInocRate(inoculationPct: number): number {
 }
 
 /**
- * Maximum temperature (°C) at which the Q10 model is reliable for bread
- * dough. Yeast fermentation peaks ~25–35°C and collapses above ~40°C as
- * cells are heat-inactivated; the raw Q10 curve keeps accelerating forever
- * and would otherwise predict a ~0.7h bulk at 45°C. Above the cap the rate
- * is linearly penalised (×1 → ×2 over the first 7°C overshoot, then
- * steeper) mirroring the lacto engine.
+ * Growth of the two sourdough organisms against temperature, as measured and fitted by Gänzle,
+ * Ehmann & Hammes 1998 (Appl. Environ. Microbiol. 64:2616, Table 2, model 1a):
+ * a · x^b · e^(-c·x), with x = tMax - T, and no growth at or above tMax.
  */
-export const MAX_EFFECTIVE_TEMP_BREAD = 38.0;
+interface GrowthCurve { tMax: number; b: number; c: number }
+/** Candida milleri LTH H198, the sourdough yeast. */
+const YEAST: GrowthCurve = { tMax: 35.9, b: 3.0, c: 0.34 };
+/** Lactobacillus sanfranciscensis LTH2581, the sourdough bacterium (it makes gas too). */
+const LACTIC: GrowthCurve = { tMax: 41.0, b: 2.0, c: 0.22 };
 
-/** Q10 rate multiplier with the high-temperature cap + penalty applied. */
+function growth({ tMax, b, c }: GrowthCurve, temp: number): number {
+  const x = tMax - temp;
+  return x <= 0 ? 0 : Math.pow(x, b) * Math.exp(-c * x);
+}
+
+/** Dough temperature (°C) at which the rise is fastest: the top of tempRateMultiplier. */
+export const MAX_EFFECTIVE_TEMP_BREAD = 28.6;
+
+/** Dough temperature (°C) at and above which neither organism grows, so no rise time is given. */
+export const STALL_TEMP_BREAD = LACTIC.tMax;
+
+/**
+ * Rate multiplier relative to 26 °C: the mean of the measured yeast and lactic curves.
+ *
+ * Measured growth is used as a stand-in for the speed of the rise, and the plain mean of the two is
+ * a judgement: a starter whose yeast is Saccharomyces copes better with heat than C. milleri. From
+ * 20 to 26 °C this stays within 8 % of the ×2.5 per 10 °C rule it replaced; it is slower in the
+ * cold, and above 28.6 °C it falls instead of climbing.
+ */
 export function tempRateMultiplier(temp: number): number {
-  const capped = Math.min(temp, MAX_EFFECTIVE_TEMP_BREAD);
-  let rate = Math.pow(Q10, (capped - T_BASE) / 10.0);
-  if (temp > MAX_EFFECTIVE_TEMP_BREAD) {
-    const overshoot = temp - MAX_EFFECTIVE_TEMP_BREAD;
-    const penalty = overshoot <= 7 ? 1 + overshoot / 7 : 2 + (overshoot - 7) * 0.5;
-    rate *= penalty;
+  return (growth(YEAST, temp) / growth(YEAST, T_BASE) + growth(LACTIC, temp) / growth(LACTIC, T_BASE)) / 2;
+}
+
+/**
+ * Hours for a 1 kg dough to close 63 % of the gap to the room's temperature.
+ *
+ * Worked out, not measured: about 2.8 J/g·°C, 0.06 m² of surface, 8 W/m²·°C to still air and
+ * 0.5 W/m·°C inside the dough give 1.9 to 2 h. A heavier dough is slower by the cube root of its
+ * weight (volume over surface).
+ */
+export const WARMING_HOURS_1KG = 2.0;
+export const warmingHours = (doughGrams: number): number =>
+  WARMING_HOURS_1KG * Math.cbrt(Math.max(doughGrams, 100) / 1000);
+
+/**
+ * How long until the dough has done `workHours` (hours of rise at 26 °C), starting at `startC` and
+ * drifting to `roomC`. Infinity if it gets too hot to ferment first.
+ */
+export function hoursToRise(workHours: number, startC: number, roomC: number = startC, doughGrams: number = 1000): number {
+  if (startC >= STALL_TEMP_BREAD) return Infinity;
+  const tau = warmingHours(doughGrams);
+  const step = 0.05;
+  let left = workHours;
+  let hours = 0;
+  // After six time constants the dough is at room temperature, and the rest is a division.
+  while (hours < 6 * tau) {
+    const rate = tempRateMultiplier(roomC + (startC - roomC) * Math.exp(-(hours + step / 2) / tau));
+    if (rate === 0) return Infinity;
+    if (rate * step >= left) return hours + left / rate;
+    left -= rate * step;
+    hours += step;
   }
-  return rate;
+  const rate = tempRateMultiplier(roomC);
+  return rate === 0 ? Infinity : hours + left / rate;
 }
 
 // Flour ferment factors, blend utilities, and protein calculation
@@ -292,9 +323,9 @@ export function estimateFermentation(
   hydrationPct: number = 70.0,
   flour: string | FlourBlendEntry[] = 'Generic: Bread Flour',
   starterHoursSinceFed?: number,
-  oilPct?: number,
+  dough: { saltPct?: number; roomTempC?: number; grams?: number } = {},
   unitSystem: UnitSystem = 'metric',
-): { hours: number; note: string } {
+): { hours: number; exactHours: number; note: string; stalled?: boolean } {
   // Inoculation factor: more starter = faster. Blended power model —
   // linear below 10% inoculation so lean doughs (e.g. 8% Franco Manca)
   // get realistic 16–18h estimates instead of the sqrt model's ~9.5h.
@@ -306,15 +337,26 @@ export function estimateFermentation(
   const flourFactor = resolveFermentFactor(flour);
 
   const vitalityFactor = computeVitalityFactor(starterHoursSinceFed);
-  const oilRate = computeOilRate(oilPct);
-  const baseHours = BASE_FERMENTATION_HOURS / (inocRate * hydRate * flourFactor * vitalityFactor * oilRate);
+  const saltRate = computeSaltRate(dough.saltPct);
+  const baseHours = BASE_FERMENTATION_HOURS / (inocRate * hydRate * flourFactor * vitalityFactor * saltRate);
 
-  // Q10 temperature adjustment — consistent with dynamic model,
-  // with a high-temperature cap so warm dough doesn't accelerate forever.
-  const rateMultiplier = tempRateMultiplier(fdt);
-  let hours = baseHours / rateMultiplier;
-  hours = Math.max(hours, MIN_FERMENTATION_HOURS / Math.max(inocRate, 0.5));
-  const hoursRounded = Math.round(hours * 2) / 2;
+  // Follow the dough's temperature as it drifts from its mixing temperature to the room's.
+  // Without a room temperature it is held at the mixing temperature.
+  const roomTempC = dough.roomTempC ?? fdt;
+  const risen = hoursToRise(baseHours, fdt, roomTempC, dough.grams);
+
+  // Too hot for the yeast: no useful rise, so no time (not the old "2 h").
+  if (risen === Infinity) {
+    return {
+      hours: Infinity,
+      exactHours: Infinity,
+      note: `Dough at ${formatTemp(Math.max(fdt, roomTempC), unitSystem, 1)} is too hot for the yeast to work: fermentation stalls above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. Use cooler water or a cooler room.`,
+      stalled: true,
+    };
+  }
+
+  const exactHours = Math.max(risen, MIN_FERMENTATION_HOURS / Math.max(inocRate, 0.5));
+  const hoursRounded = Math.round(exactHours * 2) / 2;
 
   // Build note
   const delta = fdt - BASE_FERMENTATION_TEMP;
@@ -330,147 +372,15 @@ export function estimateFermentation(
     note = `Dough is ${formatTempDiff(Math.abs(delta), unitSystem)} below baseline — significantly extending fermentation.${inocNote}`;
   } else if (delta < 0) {
     note = `Dough is ${formatTempDiff(Math.abs(delta), unitSystem)} below baseline — slightly extending fermentation.${inocNote}`;
-  } else if (delta > 3) {
-    note = `Dough is ${formatTempDiff(delta, unitSystem)} above baseline — significantly shortening fermentation. Watch closely!${inocNote}`;
+  } else if (fdt > MAX_EFFECTIVE_TEMP_BREAD) {
+    note = `Dough is ${formatTempDiff(delta, unitSystem)} above baseline — past the temperature where it rises fastest, so extra heat slows it.${inocNote}`;
   } else if (delta > 0) {
     note = `Dough is ${formatTempDiff(delta, unitSystem)} above baseline — slightly shortening fermentation.${inocNote}`;
   } else {
     note = 'At baseline temperature.' + inocNote;
   }
 
-  return { hours: hoursRounded, note };
-}
-
-// ── Dynamic Fermentation Model ─────────────────────────────────────────
-/**
- * Model dough fermentation with changing ambient temperature.
- *
- * The dough starts at FDT and drifts toward ambient with a thermal time
- * constant τ ≈ 1.5 h. Fermentation rate follows Q10 ≈ 2.5 (rate doubles
- * every 10°C). We integrate in 15-min steps until completion.
- */
-export function estimateDynamicFermentation(
-  fdt: number,
-  hourlyForecast: HourlyPoint[],
-  inoculationPct: number = 20.0,
-  hydrationPct: number = 70.0,
-  flour: string | FlourBlendEntry[] = 'Generic: Bread Flour',
-  starterHoursSinceFed?: number,
-  oilPct?: number,
-): DynamicFermentation | null {
-
-  // Inoculation + hydration + flour multipliers.
-  // Same blended inoculation model as the static estimate (linear below
-  // 10% inoculation, sqrt at 20%+) so both models agree on lean doughs.
-  const inocRate = computeInocRate(inoculationPct);
-  // Hydration factor: wetter dough = faster (rate ∝ (hyd% / 70)^0.6)
-  // Reference: Hammelman "Bread", Gisslen 9th ed.
-  const hydRate = Math.pow(hydrationPct / 70.0, 0.6);
-  const flourFactor = resolveFermentFactor(flour);
-  const baseRate = inocRate * hydRate * flourFactor;
-
-  const vitalityFactor = computeVitalityFactor(starterHoursSinceFed);
-  const oilRate = computeOilRate(oilPct);
-  const adjustedBaseRate = baseRate * vitalityFactor * oilRate;
-
-  if (hourlyForecast.length < 2) return null;
-
-  // Find starting index: skip hours before the current time
-  const now = new Date();
-  now.setMinutes(0, 0, 0); // round down to the hour
-  let startIdx = 0;
-  for (let i = 0; i < hourlyForecast.length; i++) {
-    if (new Date(hourlyForecast[i].datetime) >= now) {
-      startIdx = i;
-      break;
-    }
-  }
-
-  // Slice from current hour, then extend by repeating the last 24h to
-  // preserve day/night temperature cycles.
-  const forecast = hourlyForecast.slice(startIdx);
-  if (forecast.length > 0) {
-    const cycleLen = Math.min(forecast.length, 24);
-    const cycle = forecast.slice(forecast.length - cycleLen);
-    const initialLen = forecast.length;
-    let lastTime = new Date(forecast[forecast.length - 1].datetime);
-    while (forecast.length < MAX_STEPS) {
-      lastTime = new Date(lastTime.getTime() + 3600000);
-      forecast.push({
-        datetime: lastTime.toISOString(),
-        tempC: cycle[((forecast.length - initialLen) % cycleLen) % cycle.length].tempC,
-      });
-    }
-  }
-
-  let doughTemp = fdt;
-  let progress = 0.0;
-  let steps = 0;
-  let converged = false;
-  const profile: FermentationProfilePoint[] = [];
-  let peakRate = 0.0;
-  let ambientSum = 0.0;
-  let ambientCount = 0;
-  let lastLoggedHour = -1;
-
-  for (const point of forecast) {
-    const amb = point.tempC;
-    const t = new Date(point.datetime);
-
-    // Thermal drift: dough approaches ambient
-    doughTemp += (amb - doughTemp) * (1 - Math.exp(-DT / TAU));
-
-    // Fermentation rate: baseline × temp × inoc × hydration × vitality.
-    // Temperature uses the capped Q10 curve so hot dough doesn't
-    // accelerate without bound above ~38°C.
-    const rate = adjustedBaseRate * tempRateMultiplier(doughTemp);
-    peakRate = Math.max(peakRate, rate);
-
-    progress += rate * DT;
-    ambientSum += amb;
-    ambientCount += 1;
-    steps++;
-
-    // Log roughly hourly
-    if (t.getHours() !== lastLoggedHour || progress >= TARGET_HOURS) {
-      const pct = Math.min((progress / TARGET_HOURS) * 100, 100);
-      profile.push({
-        hour: t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }),
-        ambient: round1(amb),
-        dough: round1(doughTemp),
-        rate: round2(rate),
-        progress: Math.round(pct),
-      });
-      lastLoggedHour = t.getHours();
-    }
-
-    if (progress >= TARGET_HOURS) {
-      converged = true;
-      break;
-    }
-    if (steps >= MAX_STEPS) break;
-  }
-
-  const bulkHours = steps * DT;
-  // Same floor as the static estimate so both models agree at hot temps
-  const floorHours = MIN_FERMENTATION_HOURS / Math.max(inocRate, 0.5);
-  const bulkRounded = Math.max(Math.round(bulkHours * 2) / 2, Math.round(floorHours * 2) / 2);
-  const avgAmbient = round1(ambientSum / Math.max(ambientCount, 1));
-
-  // Cap the displayed profile but always keep the terminal point so the
-  // timeline ends at completion even on long ferments
-  const cappedProfile = profile.length > 25
-    ? [...profile.slice(0, 24), profile[profile.length - 1]]
-    : profile;
-
-  return {
-    totalHours: bulkRounded, // caller adds proof if needed
-    bulkHours: bulkRounded,
-    profile: cappedProfile,
-    peakRate: round1(peakRate),
-    avgAmbient,
-    converged,
-  };
+  return { hours: hoursRounded, exactHours, note };
 }
 
 // ── Fermentation Advice ────────────────────────────────────────────────
@@ -478,13 +388,13 @@ export function fermentAdvice(
   fdt: number,
   inoculationPct: number = 20.0,
   hydrationPct: number = 70.0,
-  dynamicHours?: number,
+  estimatedHours?: number,
   flour: string | FlourBlendEntry[] = 'Generic: Bread Flour',
-  oilPct?: number,
+  saltPct: number = BASE_SALT_PCT,
   unitSystem: UnitSystem = 'metric',
 ): string[] {
   const advice: string[] = [];
-  const effectiveHours = dynamicHours;
+  const effectiveHours = estimatedHours;
 
   // Speed assessment
   if (effectiveHours !== undefined) {
@@ -546,18 +456,16 @@ export function fermentAdvice(
     }
   }
 
-  if (fdt > 38) {
-    drivers.push(`very hot dough (${formatTemp(fdt, unitSystem)} — yeast activity collapses above ${formatTemp(40, unitSystem, 0)})`);
+  if (fdt > 32) {
+    drivers.push(`very hot dough (${formatTemp(fdt, unitSystem)} — it rises fastest near ${formatTemp(MAX_EFFECTIVE_TEMP_BREAD, unitSystem, 0)} and slows above)`);
   } else if (fdt > 27) {
     drivers.push(`warm dough (${formatTemp(fdt, unitSystem)})`);
   } else if (fdt < 20) {
     drivers.push(`cold dough (${formatTemp(fdt, unitSystem)})`);
   }
 
-  if ((oilPct ?? 0) >= 10) {
-    drivers.push(`high fat content (${(oilPct ?? 0).toFixed(0)}% — fat slows yeast activity)`);
-  } else if ((oilPct ?? 0) >= 5) {
-    drivers.push(`moderate fat content (${(oilPct ?? 0).toFixed(0)}% — slight slowdown)`);
+  if (saltPct >= 2.5) {
+    drivers.push(`high salt (${saltPct.toFixed(1)}% — salt slows the yeast)`);
   }
 
   if (drivers.length > 0) {
@@ -571,21 +479,18 @@ export function fermentAdvice(
     advice.push('   💡 With so little starter, consider upping to 20% if you want a faster turnaround.');
   }
   if (fdt < 21 && inoculationPct < 30) {
-    advice.push('   💡 Your dough starts cool but will warm with the room. The dynamic estimate above accounts for this.');
+    advice.push('   💡 Your dough starts cool. The estimate lets it drift to room temperature over the first few hours; warmer water shortens the rise.');
   }
-  if (fdt > 38) {
-    advice.push('   🔥 Above ~40°C yeast cells start to die — the estimate assumes slowing, but a dough this hot will struggle. Cool the water next time.');
+  if (fdt >= STALL_TEMP_BREAD) {
+    advice.push(`   🔥 Too hot: above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)} the yeast stalls and starts to die, so no rise time is given. Cool the water or the room.`);
+  } else if (fdt > 32) {
+    advice.push(`   🔥 Above about ${formatTemp(MAX_EFFECTIVE_TEMP_BREAD, unitSystem, 0)} the rise slows down again, and it stalls near ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. The estimate slows accordingly, but a dough this hot will struggle. Cool the water next time.`);
   }
-  if ((oilPct ?? 0) >= 10) {
-    advice.push('   💡 High fat content (butter, oil, eggs) coats gluten strands and slows yeast. Expect a noticeably longer ferment than the model predicts. Cold-proofing overnight is ideal for enriched doughs.');
-  } else if ((oilPct ?? 0) >= 5) {
-    advice.push('   💡 Moderate fat content — fermentation will be slightly slower than a lean dough at the same temperature.');
-  }
-
   return advice;
 }
 
 // ── Water Hardness Advice ──────────────────────────────────────────────
+/** Advice only. Hardness does not change the rise time: no measured effect was found, and baking guides disagree on its direction. */
 export function waterHardnessAdvice(hardness: WaterHardness): string[] {
   const tips: string[] = [];
   const { mgL, classification, note } = hardness;
@@ -599,10 +504,10 @@ export function waterHardnessAdvice(hardness: WaterHardness): string[] {
     tips.push('   → Ideal range for most sourdough — good gluten development and yeast activity.');
   } else if (mgL <= 300) {
     tips.push(`🧪 Your water is ${classification} (${mgL} mg/L CaCO₃).`);
-    tips.push('   → Hard water tightens gluten. Good for lower hydration doughs. May slightly slow fermentation.');
+    tips.push('   → Hard water tightens gluten. Good for lower hydration doughs.');
   } else {
     tips.push(`🧪 Your water is ${classification} (${mgL} mg/L CaCO₃).`);
-    tips.push('   → Very hard water tightens gluten and its carbonate content buffers acid — the pH drop is slower, so taste rather than timing the tang. Fermentation may run slightly longer.');
+    tips.push('   → Very hard water tightens gluten and its carbonate content buffers acid — the pH drop is slower, so taste rather than timing the tang.');
     tips.push('   → If dough feels too tight, increase hydration by 2–3%.');
   }
   tips.push(`   → Source geology: ${note}.`);
@@ -610,102 +515,9 @@ export function waterHardnessAdvice(hardness: WaterHardness): string[] {
   return tips;
 }
 
-// ── Cold Proof Extension ──────────────────────────────────────────────
-
-/**
- * Extend a dynamic fermentation profile with a cold-proof (retard) phase.
- *
- * After bulk fermentation completes, the shaped dough is placed in the
- * fridge. The dough temperature drifts from FDT toward fridge temp with
- * the same thermal time constant τ, and fermentation continues at a very
- * slow rate (Q10 model extended downward).
- *
- * At 4°C, rate ≈ 0.13× baseline (pure Q10 model).
- *
- * The model runs for the full user-requested coldHours. Profile progress is
- * shown on a single 0–100% scale covering bulk + cold proof together, so
- * the timeline reads as one continuous schedule.
- *
- * NOTE: This model uses a uniform Q10 coefficient (≈2.5) across all
- * temperatures. In reality, yeast (S. cerevisiae) and lactic acid bacteria
- * respond differently to cold: below 10°C, yeast metabolism slows more
- * sharply than LAB, shifting the balance toward bacterial (especially acetic
- * acid) activity. The uniform Q10 model does not capture this differential
- * temperature response — the estimated rate is a composite average that
- * may understate the shift toward acetic character in cold proofing.
- */
-export function estimateColdProof(
-  baseProfile: DynamicFermentation,
-  fdt: number,
-  coldHours: number,
-  coldTemp: number = 4,
-  adjustedBaseRate: number = 1.0,
-): DynamicFermentation {
-  let doughTemp = fdt;
-  let progress = 0; // cold-phase progress in rate×DT units
-  let steps = 0;
-  let peakRate = baseProfile.peakRate;
-  let ambientSum = 0;
-  let ambientCount = 0;
-
-  const totalSteps = Math.ceil(coldHours / DT);
-  const bulkSteps = Math.round(baseProfile.bulkHours / DT);
-  const scheduleSteps = bulkSteps + totalSteps;
-  let lastLoggedHour = -1;
-
-  // Rescale the bulk profile onto a single 0–100% schedule axis so the
-  // cold-phase rows continue from where the bulk rows ended (no 100% → 0%
-  // jump at the transition).
-  const profile = baseProfile.profile.map((p) => ({
-    ...p,
-    progress: Math.round(Math.min((p.progress / 100) * (bulkSteps / scheduleSteps) * 100, 100)),
-  }));
-
-  for (let i = 0; i < totalSteps; i++) {
-    // Thermal drift toward fridge temp
-    doughTemp += (coldTemp - doughTemp) * (1 - Math.exp(-DT / TAU));
-
-    // Fermentation rate at fridge temp (same capped Q10 curve as the warm model)
-    const rate = adjustedBaseRate * tempRateMultiplier(doughTemp);
-    peakRate = Math.max(peakRate, rate);
-
-    progress += rate * DT;
-    ambientSum += coldTemp;
-    ambientCount++;
-    steps++;
-
-    const hour = Math.floor(steps * DT);
-    if (hour !== lastLoggedHour || i === totalSteps - 1) {
-      const pct = Math.min(((bulkSteps + steps) / scheduleSteps) * 100, 100);
-      profile.push({
-        hour: `❄️ +${hour}h`,
-        ambient: coldTemp,
-        dough: round1(doughTemp),
-        rate: round2(rate),
-        progress: Math.round(pct),
-      });
-      lastLoggedHour = hour;
-    }
-  }
-
-  const coldHoursActual = steps * DT;
-  const totalHours = baseProfile.bulkHours + coldHoursActual;
-  const avgAmbient = round1((baseProfile.avgAmbient * bulkSteps + ambientSum) / Math.max(bulkSteps + ambientCount, 1));
-
-   return {
-     totalHours: Math.round(totalHours * 2) / 2,
-     bulkHours: baseProfile.bulkHours,
-     profile: profile.slice(-32), // keep the tail: cold-phase rows + late bulk
-     peakRate: round1(peakRate),
-     avgAmbient,
-     converged: baseProfile.converged,
-   };
-}
-
 // ── Full Calculation Pipeline ──────────────────────────────────────────
 export function runAllCalculations(
   inputs: RecipeInputs,
-  hourlyForecast: HourlyPoint[] | null,
   hardness: WaterHardness,
   warnings: string[] = [],
   unitSystem: UnitSystem = 'metric',
@@ -762,61 +574,17 @@ export function runAllCalculations(
     inputs.hydration,
     totalBlend,
     inputs.starterHoursSinceFed,
-    inputs.oilPct,
+    { saltPct: inputs.saltPct, roomTempC: inputs.ambientTemp, grams: ingredients.totalDoughWeight },
     unitSystem,
   );
-
-  let dynamicFerment: DynamicFermentation | null = null;
-  if (hourlyForecast) {
-    dynamicFerment = estimateDynamicFermentation(
-      fdt,
-      hourlyForecast,
-      ingredients.starterPct,
-      inputs.hydration,
-      totalBlend,
-      inputs.starterHoursSinceFed,
-      inputs.oilPct,
-    );
-
-    // Extend with cold proof if requested
-    if (dynamicFerment && (inputs.coldProofHours ?? 0) > 0) {
-      // Compute base rate factors for cold-proof scaling (same as dynamic model)
-      const cpInocRate = computeInocRate(ingredients.starterPct);
-      const cpHydRate = Math.pow(inputs.hydration / 70.0, 0.6);
-      const cpFlourFactor = resolveFermentFactor(totalBlend);
-      const cpVitality = computeVitalityFactor(inputs.starterHoursSinceFed);
-      const cpOilRate = computeOilRate(inputs.oilPct);
-      const cpAdjustedBaseRate = cpInocRate * cpHydRate * cpFlourFactor * cpVitality * cpOilRate;
-
-      dynamicFerment = estimateColdProof(
-        dynamicFerment,
-        fdt,
-        inputs.coldProofHours!,
-        inputs.coldProofTemp ?? 4,
-        cpAdjustedBaseRate,
-      );
-    } else if (dynamicFerment) {
-      // No cold proof — add warm proof time (~60% of bulk)
-      const proofHours = dynamicFerment.bulkHours * PROOF_FRACTION;
-      dynamicFerment = {
-        ...dynamicFerment,
-        totalHours: Math.round((dynamicFerment.bulkHours + proofHours) * 2) / 2,
-      };
-    }
-
-    // Warn if the forecast window wasn't long enough for the model to converge
-    if (dynamicFerment && !dynamicFerment.converged) {
-      warnings.push('⚠️ Fermentation estimate did not converge within the forecast window. The actual time may be longer than shown.');
-    }
-  }
 
   const fa = fermentAdvice(
     fdt,
     ingredients.starterPct,
     inputs.hydration,
-    dynamicFerment?.bulkHours,
+    undefined, // no hours given: the speed lines need an estimate, and none was ever passed on this path
     totalBlend,
-    inputs.oilPct,
+    inputs.saltPct,
     unitSystem,
   );
 
@@ -828,8 +596,12 @@ export function runAllCalculations(
     tempZone,
     ingredients,
     staticFermentHours: staticFerment.hours,
+    staticFermentExactHours: staticFerment.exactHours,
     staticFermentNote: staticFerment.note,
-    dynamicFerment,
+    staticFermentStalled: staticFerment.stalled === true,
+    // Always null: there is no dynamic model any more. Recipes saved by older versions may still
+    // carry one, which the saved-recipe screens read (see DynamicFermentation in models/types).
+    dynamicFerment: null,
     fermentAdvice: fa,
     waterHardnessAdvice: ha,
     warnings,
@@ -867,8 +639,4 @@ export function computeProcessHours(
 // ── Helpers ────────────────────────────────────────────────────────────
 function round1(n: number): number {
   return Math.round(n * 10) / 10;
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
 }

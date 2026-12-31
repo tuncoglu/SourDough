@@ -9,7 +9,7 @@ import { NumField } from './components';
  * table in the app, so it needs no network), then the town found from your
  * location. The card says which one is in use.
  */
-export function HardnessCard({ settings, onChange, place, why }: { settings: Settings; onChange: (s: Settings) => void; place?: Place; why: string }) {
+export function HardnessCard({ settings, onChange, place, why, canLocate = true }: { settings: Settings; onChange: (s: Settings) => void; place?: Place; why: string; /** False in an app that never asks for a location. */ canLocate?: boolean }) {
   const { hardness, source } = hardnessFor({ manualMgL: settings.waterHardnessMgL, postcode: settings.postcode, place });
   const mg = settings.waterHardnessMgL;
   const line =
@@ -19,7 +19,7 @@ export function HardnessCard({ settings, onChange, place, why }: { settings: Set
         ? `${hardness.mgL} mg/L, ${hardness.classification}, from your postcode. ${hardness.note}.`
         : source === 'location'
           ? `${hardness.mgL} mg/L, ${hardness.classification}, from your location${place?.city && place.city !== 'Unknown' ? ` (${place.city})` : ''}. ${hardness.note}.`
-          : `Not set, so ${hardness.mgL} mg/L (${hardness.classification}) is assumed. Enter a UK postcode, or use your location on the calculator screen.`;
+          : `Not set, so ${hardness.mgL} mg/L (${hardness.classification}) is assumed. Enter a UK postcode${canLocate ? ', or use your location on the calculator screen' : ' or type the figure'}.`;
   return (
     <fieldset className="card">
       <legend>Water hardness</legend>
@@ -42,7 +42,7 @@ export function HardnessCard({ settings, onChange, place, why }: { settings: Set
         label="Or type the hardness"
         value={mg === 0 ? '0' : String(mg)}
         suffix="mg/L"
-        hint="mg/L CaCO₃, from your water company’s website or a test kit. Leave at 0 to use the postcode or location."
+        hint={`mg/L CaCO₃, from your water company’s website or a test kit. Leave at 0 to use the postcode${canLocate ? ' or location' : ''}.`}
         onChange={(v) => {
           const n = parseFloat(v);
           onChange({ ...settings, waterHardnessMgL: Number.isFinite(n) && n > 0 && n <= 2000 ? n : 0 });

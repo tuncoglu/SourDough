@@ -1,41 +1,74 @@
-import { describe, expect, it } from 'vitest';
-import { DEFAULT_BREAD_FORM } from '@sourdough/calc/lib/breadPlan';
-import { DEFAULT_DEFAULTS, DEFAULT_STATE, formFromDefaults, normalizeDefaults, normalizeForm, normalizeState } from './state';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_READY_FORM } from '@sourdough/calc/lib/readyTime';
+import { DEFAULT_STATE, fromV1, normalizeState } from './state';
+import { STATE_KEY, V1_KEYS, loadState, resetAll, saveState } from './store';
 
-describe('normalizeForm', () => {
-  it('accepts a valid stored form', () => {
-    const f = normalizeForm({ ...DEFAULT_BREAD_FORM, waterPct: '80', vessel: 'tin', starterMode: 'fed', modeChosen: true, feedRatio: 2, planMode: 'readyBy', readyDay: 3, proofMode: 'fridge', fridgeHours: '14' });
-    expect(f).toMatchObject({ waterPct: '80', vessel: 'tin', starterMode: 'fed', modeChosen: true, feedRatio: 2, planMode: 'readyBy', readyDay: 3, proofMode: 'fridge', fridgeHours: '14' });
+const NOW = Date.UTC(2026, 11, 31, 12);
+
+describe('state', () => {
+  it('survives a round trip', () => {
+    const s = {
+      form: { ...DEFAULT_READY_FORM, waterTempC: 8.5, jar: { flourLabel: 'Italian Type 00 (118)', flourGrams: '180', waterGrams: '120' }, condition: 'active' as const },
+      mixedAt: new Date(NOW - 3_600_000).toISOString(),
+    };
+    expect(normalizeState(JSON.parse(JSON.stringify(s)), NOW)).toEqual(s);
   });
 
-  it('defaults anything unknown or malformed', () => {
-    const f = normalizeForm({ waterPct: 'wet', vessel: 'wok', starterMode: 'maybe', feedRatio: 7, readyDay: 99, fridgeHours: '40', flours: [{ key: 'a', label: 'Not a flour', grams: '1' }] });
-    expect(f).toEqual(DEFAULT_BREAD_FORM);
-    expect(normalizeForm(null)).toEqual(DEFAULT_BREAD_FORM);
+  it('falls back to the defaults on rubbish', () => {
+    for (const raw of [null, 7, 'x', [], {}, { form: { flours: [{}], waterGrams: 'abc', waterTempC: 900, jar: 3, condition: 'x' }, mixedAt: 'never' }]) {
+      expect(normalizeState(raw, NOW)).toEqual(DEFAULT_STATE);
+    }
   });
 
-  it('keeps at most three flours and drops bad rows', () => {
-    const row = (i: number, label: string) => ({ key: `flour_${i}`, label, grams: '100' });
-    const f = normalizeForm({ flours: [row(0, 'Generic: Bread Flour'), row(1, 'nope'), row(2, 'Generic: Bread Flour'), row(3, 'Generic: Bread Flour'), row(4, 'Generic: Bread Flour')] });
-    expect(f.flours.length).toBeLessThanOrEqual(3);
-    expect(f.flours.every((r) => r.label !== 'nope')).toBe(true);
+  it('forgets a mix time from last week or from the future', () => {
+    expect(normalizeState({ mixedAt: new Date(NOW - 7 * 86_400_000).toISOString() }, NOW).mixedAt).toBeNull();
+    expect(normalizeState({ mixedAt: new Date(NOW + 86_400_000).toISOString() }, NOW).mixedAt).toBeNull();
   });
 });
 
-describe('defaults and state', () => {
-  it('builds a form from the defaults', () => {
-    const f = formFromDefaults({ ...DEFAULT_DEFAULTS, flourWeight: '800', waterPct: '70' });
-    expect(f.flours[0]!.grams).toBe('800');
-    expect(f.waterPct).toBe('70');
+const V1 = {
+  form: {
+    flours: [{ key: 'flour_0', label: 'Generic: Spelt Flour', grams: '400' }],
+    waterPct: '70', starterPct: '25', saltPct: '2', starterHydration: '80', waterTempOverride: '12', starterMode: 'fed',
+  },
+  mixedAt: null,
+};
+
+describe('the first version’s loaf', () => {
+  it('is carried over in grams', () => {
+    const f = fromV1(V1, NOW).form;
+    expect(f.flours[0]).toMatchObject({ label: 'Generic: Spelt Flour', grams: '400' });
+    expect(f).toMatchObject({ waterGrams: '280', starterGrams: '100', waterTempC: 12, condition: 'active', saltGrams: '9', oilGrams: '0' });
+    expect(f.jar).toMatchObject({ flourGrams: '100', waterGrams: '80' });
   });
-  it('ignores bad defaults', () => {
-    expect(normalizeDefaults({ flourWeight: '0', waterPct: 'x', flourLabel: 'nope' })).toEqual(DEFAULT_DEFAULTS);
+
+  it('gives the defaults when it cannot be read', () => {
+    expect(fromV1({ form: { waterPct: '' } }, NOW)).toEqual(DEFAULT_STATE);
+    expect(fromV1(null, NOW)).toEqual(DEFAULT_STATE);
   });
-  it('survives garbage, and keeps a good mix time and weather', () => {
-    expect(normalizeState(undefined)).toEqual(DEFAULT_STATE);
-    const s = normalizeState({ mixedAt: '2026-10-28T10:00:00.000Z', weather: { tempC: 12, at: 1, hourly: [{ datetime: '2026-10-28T00:00', tempC: 9 }, 5] }, autoDetect: true });
-    expect(s.mixedAt).toBe('2026-10-28T10:00:00.000Z');
-    expect(s.weather?.hourly).toHaveLength(1);
-    expect(normalizeState({ mixedAt: 'yesterday' }).mixedAt).toBeNull();
+});
+
+describe('store', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const stub = (seed: Record<string, string>) => {
+    const m = new Map(Object.entries(seed));
+    vi.stubGlobal('localStorage', { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) });
+    return m;
+  };
+
+  it('starts from the old loaf once, then uses its own, and leaves the old log alone', () => {
+    const m = stub({ [V1_KEYS.state]: JSON.stringify(V1), [V1_KEYS.feedings]: '[1]', [V1_KEYS.loaves]: '[2]' });
+    const s = loadState();
+    expect(s.form.waterGrams).toBe('280');
+    saveState({ ...s, form: { ...s.form, waterGrams: '300' } });
+    expect(loadState().form.waterGrams).toBe('300');
+    expect(m.get(V1_KEYS.feedings)).toBe('[1]');
+    expect(m.get(V1_KEYS.loaves)).toBe('[2]');
+  });
+
+  it('a reset removes both versions', () => {
+    const m = stub({ [V1_KEYS.state]: '{}', [V1_KEYS.feedings]: '[]', [V1_KEYS.loaves]: '[]', [STATE_KEY]: '{}' });
+    resetAll();
+    expect(m.size).toBe(0);
   });
 });

@@ -14,7 +14,6 @@ import {
   DEFAULT_SETTINGS,
   type CalculationResults,
   type FlourEntry,
-  type HourlyPoint,
   type UnitSystem,
   type WaterHardness,
 } from '../models/types';
@@ -45,10 +44,18 @@ export interface LazyLoafInput {
   starterHoursSinceFed?: number;
   /** The flours the starter is fed with, as shares of its flour. Default: generic bread flour. */
   starterFlourBlend?: { label: string; share: number }[];
+  /** Oil in the dough (g). Counts in the dough's weight; no effect on the time was found to put a number on. */
+  oilGrams?: number;
+  /** Butter in the dough (g). Its water counts towards the hydration, the rest as fat. */
+  butterGrams?: number;
 }
 
+/** Typical unsalted butter: the legal minimum of 82 % fat, and about 16 % water. */
+export const BUTTER_WATER = 0.16;
+
 export interface LazyLoafEstimate {
-  bulkHours: number;   // rise, from the engine
+  bulkHours: number;   // rise, from the engine, to the half hour
+  exactHours: number;  // the same before rounding, for comparing two doughs
   proofHours: number;  // lazyProofHours(bulkHours)
   waterGrams: number;
   starterGrams: number;
@@ -59,28 +66,49 @@ export interface LazyLoafEstimate {
 
 const finite = (n: number | undefined): n is number => typeof n === 'number' && Number.isFinite(n);
 
+/** The rise estimate, or why there is none: a dough too hot to ferment is not the same as bad input. */
+export interface LazyLoafOutcome {
+  estimate: LazyLoafEstimate | null;
+  /** The dough temperature (°C) when it is too hot for the yeast (see STALL_TEMP_BREAD), else null. */
+  stalledAtC: number | null;
+}
+
 /**
  * Weights and the rise estimate for one lazy loaf.
- * Returns null when the input is invalid or the engine throws.
+ * Returns null when the input is invalid, the engine throws, or the dough is too hot to ferment
+ * (use `runLazyLoaf` to tell the last case apart).
  */
 export function estimateLazyLoaf(
   input: LazyLoafInput,
-  hourlyForecast: HourlyPoint[] | null,
   hardness: WaterHardness,
   unitSystem: UnitSystem = 'metric',
 ): LazyLoafEstimate | null {
+  return runLazyLoaf(input, hardness, unitSystem).estimate;
+}
+
+/** Like `estimateLazyLoaf`, but says when the reason there is no estimate is that the dough is too hot. */
+export function runLazyLoaf(
+  input: LazyLoafInput,
+  hardness: WaterHardness,
+  unitSystem: UnitSystem = 'metric',
+): LazyLoafOutcome {
+  const none: LazyLoafOutcome = { estimate: null, stalledAtC: null };
   const { flourGrams, waterPct, starterPct, saltPct, starterHydration, roomTempC } = input;
   const flourTempC = input.flourTempC ?? roomTempC;
   const waterTempC = input.waterTempC ?? roomTempC;
   const starterTempC = input.starterTempC ?? LAZY_STARTER_TEMP_C;
-  if (!(flourGrams > 0) || !(waterPct > 0) || !(starterPct > 0) || !(starterHydration > 0)) return null;
-  if (!finite(saltPct) || saltPct < 0) return null;
-  if (input.starterHoursSinceFed !== undefined && !(finite(input.starterHoursSinceFed) && input.starterHoursSinceFed >= 0)) return null;
-  if (![flourGrams, waterPct, starterPct, starterHydration, roomTempC, flourTempC, waterTempC, starterTempC].every(finite)) return null;
+  if (!(flourGrams > 0) || !(waterPct > 0) || !(starterPct > 0) || !(starterHydration > 0)) return none;
+  const oilGrams = input.oilGrams ?? 0;
+  const butterGrams = input.butterGrams ?? 0;
+  if (![saltPct, oilGrams, butterGrams].every((n) => finite(n) && n >= 0)) return none;
+  if (input.starterHoursSinceFed !== undefined && !(finite(input.starterHoursSinceFed) && input.starterHoursSinceFed >= 0)) return none;
+  if (![flourGrams, waterPct, starterPct, starterHydration, roomTempC, flourTempC, waterTempC, starterTempC].every(finite)) return none;
 
   const flour = input.flour ?? findFlour(DEFAULT_SETTINGS.defaultFlourType);
   const blend = buildBlendFromRows(input.flours?.length ? input.flours : [{ flour, grams: flourGrams }]);
   const waterGrams = (flourGrams * waterPct) / 100;
+  const butterWater = butterGrams * BUTTER_WATER;
+  const fatGrams = oilGrams + butterGrams - butterWater;
   const starterGrams = (flourGrams * starterPct) / 100;
   const starterFlour = starterGrams * (100 / (100 + starterHydration));
   const totalFlour = flourGrams + starterFlour;
@@ -94,12 +122,12 @@ export function estimateLazyLoaf(
         flourProtein: blend.length === 1 ? blend[0].protein : getBlendProtein(blend),
         flourProductNo: blend[0].productNumber,
         flourBlend: blend,
-        hydration: ((waterGrams + starterGrams - starterFlour) / totalFlour) * 100,
-        addedWaterGrams: waterGrams,
+        hydration: ((waterGrams + butterWater + starterGrams - starterFlour) / totalFlour) * 100,
+        addedWaterGrams: waterGrams + butterWater,
         starterWeight: starterGrams,
         starterHydration,
         saltPct,
-        oilPct: 0,
+        oilPct: (fatGrams / totalFlour) * 100,
         ambientTemp: roomTempC,
         flourTemp: flourTempC,
         waterTemp: waterTempC,
@@ -107,26 +135,30 @@ export function estimateLazyLoaf(
         starterHoursSinceFed: input.starterHoursSinceFed,
         starterFlourBlend: input.starterFlourBlend,
       },
-      hourlyForecast,
       hardness,
       [],
       unitSystem,
     );
   } catch {
-    return null;
+    return none;
   }
 
-  const bulkHours = results.dynamicFerment?.bulkHours ?? results.staticFermentHours;
-  if (!finite(bulkHours)) return null;
+  if (results.staticFermentStalled) return { estimate: null, stalledAtC: Math.max(results.fdt, roomTempC) };
+  const bulkHours = results.staticFermentHours;
+  if (!finite(bulkHours)) return none;
   const ing = results.ingredients;
   return {
-    bulkHours,
-    proofHours: lazyProofHours(bulkHours),
-    waterGrams: ing.addedWater,
-    starterGrams: ing.starterTotal,
-    saltGrams: ing.salt,
-    doughGrams: ing.bowlFlour + ing.addedWater + ing.starterTotal + ing.salt,
-    results,
+    estimate: {
+      bulkHours,
+      exactHours: results.staticFermentExactHours ?? bulkHours,
+      proofHours: lazyProofHours(bulkHours),
+      waterGrams: ing.addedWater - butterWater,
+      starterGrams: ing.starterTotal,
+      saltGrams: ing.salt,
+      doughGrams: ing.bowlFlour + ing.addedWater + ing.starterTotal + ing.salt + ing.oil,
+      results,
+    },
+    stalledAtC: null,
   };
 }
 

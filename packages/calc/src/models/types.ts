@@ -109,13 +109,18 @@ export interface FermentationProfilePoint {
   progress: number;   // 0–100%
 }
 
+/**
+ * An hour-by-hour fermentation estimate. Nothing produces one any more (the dynamic model was
+ * removed: it was never used on the bread page and advanced 15 minutes per hourly point). The type
+ * stays because recipes saved by older versions carry one, and the saved-recipe screens show it.
+ */
 export interface DynamicFermentation {
   totalHours: number;  // bulk + proof (total elapsed fermentation time)
   bulkHours: number;   // bulk fermentation only
   profile: FermentationProfilePoint[];
   peakRate: number;
   avgAmbient: number;
-  /** True if the model reached TARGET_HOURS within the forecast window. */
+  /** True if the old model reached its target within the forecast window. */
   converged: boolean;
 }
 
@@ -128,7 +133,12 @@ export interface CalculationResults {
   tempZone: TempZone;
   ingredients: IngredientResults;
   staticFermentHours: number;
+  /** The same before rounding to the half hour, for comparing two doughs. Absent on older saved recipes. */
+  staticFermentExactHours?: number;
   staticFermentNote: string;
+  /** True when the dough is too hot to ferment; staticFermentHours is then Infinity. Absent on older saved recipes. */
+  staticFermentStalled?: boolean;
+  /** Always null for new calculations; set only on recipes saved by older versions. */
   dynamicFerment: DynamicFermentation | null;
   fermentAdvice: string[];
   waterHardnessAdvice: string[];
