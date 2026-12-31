@@ -1,7 +1,7 @@
 {
   "name": "Bread Calculator",
   "short_name": "Bread",
-  "description": "Lazy sourdough: one bowl, no kneading. A temperature-aware rise estimate, your starter, and a plan worked back from when you want to slice. Guidance, not guarantee.",
+  "description": "How long until your sourdough is ready? Enter the flour, water, starter, salt and room temperature, and see when the dough will be ready to shape. Guidance, not guarantee.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

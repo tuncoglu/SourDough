@@ -300,14 +300,14 @@ export function OtherCalculators({ current }: { current: AppId }) {
 }
 
 /** The last tab of every web app: Settings, the other calculators, and the About, Privacy and Source links. */
-export function MorePage({ current, onSettings }: { current: AppId; onSettings: () => void }) {
+export function MorePage({ current, onSettings, settingsHint = 'Units, kitchen temperature, location.' }: { current: AppId; onSettings: () => void; settingsHint?: string }) {
   return (
     <div className="stack">
       <section className="card other" aria-label="Settings">
         <button type="button" className="olink row" onClick={onSettings}>
           <span>
             Settings
-            <small>Units, kitchen temperature, location. Kept on this device, for this calculator only.</small>
+            <small>{settingsHint} Kept on this device, for this calculator only.</small>
           </span>
           <b aria-hidden="true">›</b>
         </button>

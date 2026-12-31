@@ -90,7 +90,7 @@ const nextKey = (rows: FlourRow[]): string => {
 };
 
 /** Up to three flours. A second flour takes half of the first's weight. */
-export function addFlour(form: BreadForm): BreadForm {
+export function addFlour<F extends { flours: FlourRow[] }>(form: F): F {
   if (form.flours.length >= MAX_FLOURS) return form;
   const rows = [...form.flours];
   let grams = '0';
@@ -105,13 +105,13 @@ export function addFlour(form: BreadForm): BreadForm {
   return { ...form, flours: [...rows, { key: nextKey(rows), label: DEFAULT_FLOUR_LABEL, grams }] };
 }
 
-export const removeFlour = (form: BreadForm, key: string): BreadForm =>
+export const removeFlour = <F extends { flours: FlourRow[] }>(form: F, key: string): F =>
   form.flours.length <= 1 ? form : { ...form, flours: form.flours.filter((r) => r.key !== key) };
 
-export const setFlourLabel = (form: BreadForm, key: string, label: string): BreadForm =>
+export const setFlourLabel = <F extends { flours: FlourRow[] }>(form: F, key: string, label: string): F =>
   ({ ...form, flours: form.flours.map((r) => (r.key === key ? { ...r, label } : r)) });
 
-export const setFlourGrams = (form: BreadForm, key: string, grams: string): BreadForm =>
+export const setFlourGrams = <F extends { flours: FlourRow[] }>(form: F, key: string, grams: string): F =>
   ({ ...form, flours: form.flours.map((r) => (r.key === key ? { ...r, grams } : r)) });
 
 // ── Times ───────────────────────────────────────────────────────────────

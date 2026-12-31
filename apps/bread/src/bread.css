@@ -1,0 +1,12 @@
+/* The answer stays in view while the inputs under it change. */
+.card.ready {
+  position: sticky; top: 0; z-index: 4; padding: 10px 14px;
+  background: var(--ready-bg); color: var(--ready-ink); border: 2px solid var(--ready-ink);
+}
+.ready p { margin: 0; }
+.ready-label { font-weight: 700; }
+.ready .ready-num { font-size: 2.4rem; font-weight: 800; line-height: 1.15; }
+.ready-when { font-size: 0.95rem; }
+.grid3 .suffix { min-width: 0; }
+.input-row input { min-width: 0; }
+.kv dd { white-space: nowrap; }

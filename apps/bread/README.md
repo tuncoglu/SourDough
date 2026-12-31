@@ -1,10 +1,10 @@
 # Bread Calculator
 
-Lives at https://bread.sourdoughcalculator.uk. Lazy sourdough: one bowl, no kneading. A temperature-aware rise estimate, your starter tracked properly, and a plan worked back from when you want to slice. **Guidance, not guarantee.**
+Lives at https://bread.sourdoughcalculator.uk. It answers one question: with these ingredients in this kitchen, how long after mixing until the dough is ready to shape? **Guidance, not guarantee.**
 
-Same family as the yogurt, lacto-ferment and pasta apps: Vite + React PWA, static files with relative paths, a service worker written at build time, no backend, no accounts, no analytics. State, the feeding log and saved loaves live in `localStorage`. The only network calls are the optional location lookup (Open-Meteo for the forecast and tap-water estimate, OpenStreetMap's Nominatim for your town), made only when you tap the button or turn on auto-detect.
+Same family as the yogurt, lacto-ferment and pasta apps: Vite + React PWA, static files with relative paths, a service worker written at build time, no backend, no accounts, no analytics. The last dough and the settings live in `localStorage`. It makes no network calls once loaded.
 
-The maths and the page's rules are `@sourdough/calc` (`lib/breadPlan`, `lib/lazyPlan`, `lib/lazyMethod`, `lib/lazySchedule`, `lib/starterStatus`, `lib/starterLog`), the same engines the Expo app runs. The look is `@sourdough/ui`; settings, storage, weather and the offline build are `@sourdough/core`. There is no npm workspace.
+The page's rules are `@sourdough/calc/lib/readyTime`, on top of the same rise estimate the Expo app runs (`lib/lazyPlan`, `lib/calculations`). The look is `@sourdough/ui`; settings, storage and the offline build are `@sourdough/core`. There is no npm workspace.
 
 ## Run
 
@@ -17,26 +17,23 @@ npm run preview
 npm run icons
 ```
 
-## Tabs
+## Screens
 
 | Tab | What |
 | --- | --- |
-| Calculator | Flour (up to three), your starter (fed first or from the fridge), dough percentages, kitchen, vessel, **When** (mix now, or ready to slice by a time), then the recipe, the steps with a clock time each, a rise check, and what the estimate assumes |
-| Starter | Its state from the feeding log, your next bake, how fast it runs in your kitchen, your own learned peak, what its state does to the rise, a feed form (up to three flours) and the log |
-| History | Loaves you saved, to open again |
-| More | A Settings row, the four Sourdough Calculators (this one marked, the rest links; pasta included), and the About, Privacy and Source links |
-
-Settings (default values, kitchen temperature, water hardness, theme, units, reset) opens from More, and the bar keeps More lit while it shows. The same last tab is in the yogurt and lacto-ferment apps (`MorePage` in `@sourdough/ui`).
+| Calculator | The answer, kept in view at the top; then the inputs: room temperature, flour (up to three), water (weight, temperature, hardness), starter (grams, cold or active, and what it is made of), salt, oil and butter; then the dough's true totals, what is driving the time, and how the estimate is made |
+| More | A Settings row (water hardness, theme, units, reset), the four Sourdough Calculators, and the About, Privacy and Source links |
 
 ## Behaviour worth knowing
 
-- Live: no Calculate button, so a result is never out of date.
-- "I've mixed" saves the mix time (the clock survives closing the app) and logs the jar going into the fridge, as the starter's lazy loop. "Reset the clock" undoes the mix time.
-- A starter fed in the last 24 hours and not in the fridge counts as fed for this loaf, and the plan follows its peak.
-- The rise is the engine's estimate: 4 h at 26 °C as the baseline, a measured temperature curve with the dough drifting to room temperature, starter amount, hydration, flour, salt (see `research/fermentation/bread_rise_model.md`). Starter activity and the peak window are labelled heuristics; after three marked peaks at similar ratios the app uses your own median.
-- The room temperature is the kitchen temperature in Settings, else the outdoor reading if you asked for it, else 22 °C (and it says so).
-- Water hardness comes from, in order: a value you type, a UK postcode (looked up in a table inside the app, no network), or the town found from your location (OpenStreetMap's Nominatim, only when you tap the location button), else an assumed 120 mg/L, and the page says which. The tap-water temperature is estimated from the last three weeks of temperatures (Open-Meteo archive) on the same tap.
-- Ask the baker is not in the web apps: it needs the Cloudflare Function and a consent screen.
+- Live: no Calculate button. The last dough is remembered.
+- Amounts are typed in grams. The starter is described once, in grams of flour and water, whatever flour the loaf uses; its flour and water count in the totals. Butter counts as 16 % water.
+- "Likely between" is a quarter either side of the estimate: a judgement, not a measurement.
+- "What is driving the time" recalculates with one thing at a time put back to a plain loaf (`REFERENCE` in `readyTime.ts`). The lines do not add up to the total.
+- Water hardness, oil and butter do not change the time, and the page says so: no usable measurements were found. Sources and limits: `research/fermentation/bread_rise_model.md`.
+- The room temperature is what the person types, else 22 °C (and it says so). It is never the outdoor temperature.
+- "I've just mixed it" fixes the clock, so the answer becomes a time of day that survives closing the app. A mix time older than three days is dropped.
+- The first version (to December 2026) had a starter log, saved loaves, a ready-by planner and step-by-step instructions. Its loaf is converted to grams on first opening (`fromV1`). Its log and saved loaves are no longer shown, and stay in the browser until a reset.
 
 ## Deploying
 

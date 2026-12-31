@@ -1,108 +1,100 @@
 /**
- * What the app remembers: the form, the defaults the person set, the last
- * weather reading, and when the dough was mixed. The feeding log and the saved
- * loaves have their own keys. Everything is validated on the way back in.
+ * What the app remembers: the dough as last typed, and when it was mixed.
+ * Everything is validated on the way back in.
  */
+import { MAX_FLOURS, type FlourRow } from '@sourdough/calc/lib/breadPlan';
 import { findFlour } from '@sourdough/calc/lib/flourSearch';
-import { DEFAULT_BREAD_FORM, MAX_FLOURS, type BreadForm, type FlourRow } from '@sourdough/calc/lib/breadPlan';
-import { FRIDGE_HOURS } from '@sourdough/calc/lib/lazyPlan';
-import { normalizeWeather, type Weather } from '@sourdough/core/weather';
-
-export interface BreadDefaults {
-  flourLabel: string;
-  flourWeight: string;
-  waterPct: string;
-  saltPct: string;
-  starterHydration: string;
-}
-
-export const DEFAULT_DEFAULTS: BreadDefaults = {
-  flourLabel: 'Generic: Bread Flour',
-  flourWeight: '500',
-  waterPct: '75',
-  saltPct: '2',
-  starterHydration: '100',
-};
+import { DEFAULT_READY_FORM, type ReadyForm } from '@sourdough/calc/lib/readyTime';
 
 export interface AppState {
-  form: BreadForm;
-  defaults: BreadDefaults;
-  weather: Weather | null;
-  autoDetect: boolean;
+  form: ReadyForm;
   /** When the dough was mixed (ISO), so the clock survives closing the app. */
   mixedAt: string | null;
 }
 
-/** A loaf the person saved: the whole form, and what it came to, so the list needs no recalculating. */
-export interface SavedLoaf {
-  id: string;
-  createdAt: string;
-  form: BreadForm;
-  summary: { flourGrams: number; waterPct: number; starterPct: number; riseHours: number | null; flours: string };
-}
+export const DEFAULT_STATE: AppState = { form: DEFAULT_READY_FORM, mixedAt: null };
 
-export function formFromDefaults(d: BreadDefaults): BreadForm {
-  return {
-    ...DEFAULT_BREAD_FORM,
-    flours: [{ key: 'flour_0', label: d.flourLabel, grams: d.flourWeight }],
-    waterPct: d.waterPct,
-    saltPct: d.saltPct,
-    starterHydration: d.starterHydration,
-  };
-}
-
-export const DEFAULT_STATE: AppState = { form: DEFAULT_BREAD_FORM, defaults: DEFAULT_DEFAULTS, weather: null, autoDetect: false, mixedAt: null };
-
-const isNum = (v: unknown): v is string => typeof v === 'string' && /^\d*\.?\d*$/.test(v);
+const isNum = (v: unknown): v is string => typeof v === 'string' && v.length <= 9 && /^\d*\.?\d*$/.test(v);
 const flourOk = (label: unknown): label is string => typeof label === 'string' && findFlour(label).label === label;
+const obj = (raw: unknown): Record<string, unknown> => (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
 
 function normalizeFlours(raw: unknown): FlourRow[] {
-  if (!Array.isArray(raw)) return DEFAULT_BREAD_FORM.flours;
+  if (!Array.isArray(raw)) return DEFAULT_READY_FORM.flours;
   const rows = raw
     .filter((r): r is FlourRow => !!r && flourOk((r as FlourRow).label) && isNum((r as FlourRow).grams) && typeof (r as FlourRow).key === 'string')
     .slice(0, MAX_FLOURS);
-  return rows.length > 0 ? rows : DEFAULT_BREAD_FORM.flours;
+  return rows.length > 0 ? rows : DEFAULT_READY_FORM.flours;
 }
 
-export function normalizeForm(raw: unknown): BreadForm {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const d = DEFAULT_BREAD_FORM;
-  const day = typeof r.readyDay === 'number' && Number.isInteger(r.readyDay) && r.readyDay >= 0 && r.readyDay <= 4 ? r.readyDay : d.readyDay;
-  const ratio = r.feedRatio === 2 || r.feedRatio === 5 ? r.feedRatio : 1;
+/** A water temperature water can have; anything else means "same as the room". */
+export const waterTempOk = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 60;
+
+export function normalizeForm(raw: unknown): ReadyForm {
+  const r = obj(raw);
+  const jar = obj(r.jar);
+  const d = DEFAULT_READY_FORM;
+  const num = (v: unknown, fallback: string) => (isNum(v) ? v : fallback);
   return {
     flours: normalizeFlours(r.flours),
-    waterPct: isNum(r.waterPct) ? r.waterPct : d.waterPct,
-    starterPct: isNum(r.starterPct) ? r.starterPct : d.starterPct,
-    saltPct: isNum(r.saltPct) ? r.saltPct : d.saltPct,
-    starterHydration: isNum(r.starterHydration) ? r.starterHydration : d.starterHydration,
-    waterTempOverride: typeof r.waterTempOverride === 'string' && /^-?\d*\.?\d*$/.test(r.waterTempOverride) ? r.waterTempOverride : '',
-    vessel: r.vessel === 'tin' ? 'tin' : 'cocotte',
-    starterMode: r.starterMode === 'fed' ? 'fed' : 'fridge',
-    modeChosen: r.modeChosen === true,
-    feedRatio: ratio,
-    planMode: r.planMode === 'readyBy' ? 'readyBy' : 'now',
-    readyDay: day,
-    readyTime: typeof r.readyTime === 'string' && r.readyTime.length <= 12 ? r.readyTime : d.readyTime,
-    proofMode: r.proofMode === 'fridge' ? 'fridge' : 'counter',
-    fridgeHours: isNum(r.fridgeHours) && parseFloat(r.fridgeHours) >= FRIDGE_HOURS.min && parseFloat(r.fridgeHours) <= FRIDGE_HOURS.max ? r.fridgeHours : d.fridgeHours,
+    waterGrams: num(r.waterGrams, d.waterGrams),
+    waterTempC: waterTempOk(r.waterTempC) ? r.waterTempC : null,
+    jar: {
+      flourLabel: flourOk(jar.flourLabel) ? jar.flourLabel : d.jar.flourLabel,
+      flourGrams: num(jar.flourGrams, d.jar.flourGrams),
+      waterGrams: num(jar.waterGrams, d.jar.waterGrams),
+    },
+    starterGrams: num(r.starterGrams, d.starterGrams),
+    condition: r.condition === 'active' ? 'active' : 'fridge',
+    saltGrams: num(r.saltGrams, d.saltGrams),
+    oilGrams: num(r.oilGrams, d.oilGrams),
+    butterGrams: num(r.butterGrams, d.butterGrams),
   };
 }
 
-export function normalizeDefaults(raw: unknown): BreadDefaults {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const d = DEFAULT_DEFAULTS;
-  return {
-    flourLabel: flourOk(r.flourLabel) ? r.flourLabel : d.flourLabel,
-    flourWeight: isNum(r.flourWeight) && parseFloat(r.flourWeight) > 0 ? r.flourWeight : d.flourWeight,
-    waterPct: isNum(r.waterPct) && parseFloat(r.waterPct) > 0 ? r.waterPct : d.waterPct,
-    saltPct: isNum(r.saltPct) ? r.saltPct : d.saltPct,
-    starterHydration: isNum(r.starterHydration) && parseFloat(r.starterHydration) > 0 ? r.starterHydration : d.starterHydration,
-  };
+/** A mix time still worth counting from: not in the future, not from last week. */
+const MAX_MIX_AGE_MS = 3 * 86_400_000;
+function normalizeMixedAt(raw: unknown, now: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const t = new Date(raw).getTime();
+  return Number.isFinite(t) && t <= now + 60_000 && now - t <= MAX_MIX_AGE_MS ? raw : null;
 }
 
-export function normalizeState(raw: unknown): AppState {
-  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
-  const weather = normalizeWeather(r.weather);
-  const mixed = typeof r.mixedAt === 'string' && !Number.isNaN(new Date(r.mixedAt).getTime()) ? r.mixedAt : null;
-  return { form: normalizeForm(r.form), defaults: normalizeDefaults(r.defaults), weather, autoDetect: r.autoDetect === true, mixedAt: mixed };
+export function normalizeState(raw: unknown, now = Date.now()): AppState {
+  const r = obj(raw);
+  return { form: normalizeForm(r.form), mixedAt: normalizeMixedAt(r.mixedAt, now) };
+}
+
+/** The first version of the app kept water, starter and salt as percentages. Turn that loaf into grams. */
+export function fromV1(raw: unknown, now = Date.now()): AppState {
+  const r = obj(raw);
+  const old = obj(r.form);
+  const flours = normalizeFlours(old.flours);
+  const flour = flours.reduce((s, f) => s + (parseFloat(f.grams) || 0), 0);
+  const pct = (v: unknown): number | null => (isNum(v) && Number.isFinite(parseFloat(v)) ? parseFloat(v) : null);
+  const water = pct(old.waterPct);
+  const starter = pct(old.starterPct);
+  const salt = pct(old.saltPct);
+  const jarWater = pct(old.starterHydration);
+  if (!(flour > 0) || !water || !starter || !jarWater || salt === null) return { ...DEFAULT_STATE, mixedAt: normalizeMixedAt(r.mixedAt, now) };
+  const starterGrams = (flour * starter) / 100;
+  const g = (n: number, step = 1) => String(Math.round(n / step) * step);
+  const temp = typeof old.waterTempOverride === 'string' && old.waterTempOverride.trim() !== '' ? Number(old.waterTempOverride) : null;
+  return normalizeState(
+    {
+      mixedAt: r.mixedAt,
+      form: {
+        flours,
+        waterGrams: g((flour * water) / 100),
+        waterTempC: temp,
+        jar: { flourLabel: DEFAULT_READY_FORM.jar.flourLabel, flourGrams: '100', waterGrams: g(jarWater) },
+        starterGrams: g(starterGrams),
+        condition: old.starterMode === 'fed' ? 'active' : 'fridge',
+        // Salt was a share of all the flour, the starter's included.
+        saltGrams: g(((flour + starterGrams / (1 + jarWater / 100)) * salt) / 100),
+        oilGrams: '0',
+        butterGrams: '0',
+      },
+    },
+    now,
+  );
 }
