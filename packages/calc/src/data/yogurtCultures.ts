@@ -56,7 +56,7 @@ export const MILK_TYPES: MilkEntry[] = [
     fatPct: 4.1,
     proteinPct: 3.3,
     carbsPct: 4.5,
-    notes: 'Softer curd than cow milk. Slightly tangy. Easier to digest for some.',
+    notes: 'Softer curd than cow milk. Slightly tangy.',
   },
   {
     id: 'goat-semi',
@@ -138,13 +138,11 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 2,
     thickness: 'medium',
     strainInfo: 'Lactobacillus delbrueckii subsp. bulgaricus + Streptococcus thermophilus. The classic yogurt symbiosis — S. thermophilus lowers pH, stimulating L. bulgaricus which releases peptides that feed S. thermophilus.',
-    healthNote: 'Most-studied yogurt culture. Meta-analyses show improved lactose digestion, reduced antibiotic-associated diarrhoea (AAD), and potential immune modulation via TLR4 pathway activation.',
     tips: [
       'Pre-heat milk to 85°C and hold 30 min — denatures whey proteins for thicker set.',
       'Cool milk to 42°C before adding culture. A clean finger test: feels warm but not hot.',
       'Incubate 8h at 42°C. Longer = tangier. 12h gives a proper Bulgarian-style sharpness.',
       'Chill 4h before eating — the gel continues to set in the fridge.',
-      '🔬 L. bulgaricus produces bioactive peptides during fermentation that may survive heat treatment.',
     ],
   },
 
@@ -164,7 +162,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 2,
     thickness: 'very-thick',
     strainInfo: 'L. bulgaricus + S. thermophilus (Greek strain selection). Forms a firmer curd; straining removes whey and concentrates protein (≈1.4× when home-strained; commercial Greek yogurt is strained further).',
-    healthNote: 'Highest protein yogurt style (~5–7g per 100g when home-strained from whole milk; commercial versions reach 8–10g). Whey removal concentrates casein micelles — slower digestion, more satiating.',
     tips: [
       'After incubation, strain through muslin/cheesecloth for 2–6h in the fridge.',
       'The longer you strain, the thicker it gets. 6h = labneh consistency.',
@@ -193,7 +190,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
       'For authentic ryazhenka: heat milk to 95°C, hold 3–4h until beige/caramel colour develops.',
       'This long heating evaporates water and caramelises lactose — sweeter, nuttier result.',
       'Incubate at 40°C for 10h. The pre-cooked milk sets more firmly.',
-      '🔬 Maillard compounds from baked milk are partially indigestible and may be fermented by gut bacteria — contributing to the unique flavour and potential digestive benefits.',
     ],
   },
 
@@ -213,7 +209,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 3,
     thickness: 'very-thick',
     strainInfo: 'S. thermophilus + L. bulgaricus + L. acidophilus + Bifidobacterium. Traditional skyr also uses a small amount of rennet for a firmer set.',
-    healthNote: 'Iceland\'s national food for 1,000+ years. Norse settlers brought skyr to Iceland; it died out everywhere else. High protein (~6–7g per 100g home-strained from whole milk; traditional skimmed-milk skyr reaches 10–12g). Low lactose.',
     tips: [
       'For traditional skyr: add 1 drop of liquid rennet per 3L milk at inoculation.',
       'Skyr requires more straining than Greek yogurt — 6–12h for authentic density.',
@@ -238,7 +233,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 1,
     thickness: 'medium',
     strainInfo: 'S. thermophilus + L. bulgaricus (adapted for plant milk). Vegan Society certified. Requires protein-rich soya milk — almond/oat won\'t set.',
-    healthNote: 'Soya yogurt: isoflavones from soya + probiotics = synergistic. Recent reviews report fermented soya products show enhanced antioxidant capacity vs. unfermented.',
     tips: [
       '⚠️ Must use unsweetened soya milk with ≥3g protein per 100ml. Most commercial soya milks work.',
       'Add 1 tsp sugar or maple syrup — the cultures need fermentable carbohydrate.',
@@ -265,7 +259,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 1,
     thickness: 'thin',
     strainInfo: 'Lactococcus lactis subsp. lactis + L. lactis subsp. cremoris + Leuconostoc mesenteroides + L. paracasei. A diverse mesophilic consortium — similar to buttermilk but more complex.',
-    healthNote: 'Traditional South African probiotic. Studies in southern Africa have associated traditional fermented milks with reduced diarrhoeal disease incidence. Rich in conjugated linoleic acid (CLA).',
     tips: [
       'No heat needed — stir culture into room-temperature milk and leave on the counter.',
       'Thickens slightly but stays drinkable. Tartness builds over 24–36h.',
@@ -314,7 +307,6 @@ export const YOGURT_CULTURES: Record<string, YogurtCulturePreset> = {
     typicalMilkLitres: 1,
     thickness: 'thin',
     strainInfo: 'Lactococcus lactis subsp. lactis + L. lactis subsp. cremoris + Leuconostoc mesenteroides. The same core species as buttermilk — produces diacetyl (buttery aroma) and EPS (body).',
-    healthNote: 'Staple probiotic in the Swedish diet for centuries.',
     tips: [
       'Filmjölk is meant to be drinkable — don\'t expect Greek-yogurt thickness.',
       'Pour over muesli or drink straight. The buttery/diacetyl note is the signature flavour.',

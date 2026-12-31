@@ -620,7 +620,6 @@ export interface YogurtCulturePreset {
   typicalMilkLitres: number;
   thickness: YogurtThickness;
   tips?: string[];
-  healthNote?: string;
   strainInfo?: string;     // key bacterial strains (e.g. "L. bulgaricus + S. thermophilus")
 }
 

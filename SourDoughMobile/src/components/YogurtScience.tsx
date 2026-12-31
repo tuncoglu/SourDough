@@ -4,14 +4,13 @@ import { Spacing, FontSize, BorderRadius, useAppTheme } from '../theme';
 
 interface Props {
   strainInfo?: string;
-  presetHealthNote?: string;
 }
 
 /**
- * Collapsible card summarising the current scientific understanding
- * of yogurt fermentation (2024–2026 research).
+ * Collapsible card on how yogurt cultures work. No health claims: some of the
+ * ones it used to make misread or overstated their sources.
  */
-export function YogurtScience({ strainInfo, presetHealthNote }: Props) {
+export function YogurtScience({ strainInfo }: Props) {
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
 
@@ -52,33 +51,6 @@ export function YogurtScience({ strainInfo, presetHealthNote }: Props) {
             (ropy texture in viili, viscous body in filmjölk).
           </Text>
 
-          {/* Health evidence */}
-          <Text style={[styles.subheading, { color: colors.terracotta }]}>
-            Health Evidence
-          </Text>
-          <Text style={[styles.text, { color: colors.muted }]}>
-            • Yogurt consumption is associated with reduced risk of type 2
-            diabetes — a meta-analysis of prospective cohorts found ~14%
-            lower risk per 80g/day serving (Gijsbers et al., Am. J. Clin.
-            Nutr. 2016).{'\n'}
-            • Live yogurt improves lactose digestion in lactose-intolerant
-            individuals — EFSA-approved health claim. S. thermophilus produces
-            β-galactosidase that survives stomach acid.{'\n'}
-            • Postbiotic compounds (exopolysaccharides, peptides, organic acids)
-            persist even in heat-treated yogurt — benefits aren't solely from
-            live cultures (German sauerkraut crossover trial parallel, 2025).{'\n'}
-            • Regularly consuming fermented dairy is linked to reduced
-            all-cause mortality in large European cohort studies (2025)
-            — strongest association with yogurt vs. cheese/milk.{'\n'}
-            • Yogurt intake correlates with reduced colorectal cancer risk
-            in the Nurses' Health Study and Health Professionals Follow-up
-            Study (2025 pooled analysis). Bifidobacterium-containing yogurts
-            showed the strongest protective association.{'\n'}
-            • S. thermophilus EPS (exopolysaccharides): recent reviews report
-            immunomodulatory properties — EPS fractions reduce inflammatory
-            cytokine production in cell models.
-          </Text>
-
           {/* This culture's strains */}
           {strainInfo && (
             <>
@@ -91,28 +63,12 @@ export function YogurtScience({ strainInfo, presetHealthNote }: Props) {
             </>
           )}
 
-          {/* This style's health context */}
-          {presetHealthNote && (
-            <>
-              <Text style={[styles.subheading, { color: colors.terracotta }]}>
-                This ferment style
-              </Text>
-              <Text style={[styles.text, { color: colors.muted }]}>
-                {presetHealthNote}
-              </Text>
-            </>
-          )}
-
-          {/* Key papers */}
+          {/* Source */}
           <Text style={[styles.subheading, { color: colors.terracotta }]}>
-            Key Sources
+            Source
           </Text>
           <Text style={[styles.text, { color: colors.lightText }]}>
-            Savaiano &amp; Levitt, J. Dairy Sci. (1987) · Gijsbers et al.,
-            Am. J. Clin. Nutr. (2016) · Marco et al., Nat. Rev. Gastroenterol.
-            Hepatol. (2021) · EFSA Panel on Dietetic Products (2010) ·
-            Harvard T.H. Chan School of Public Health pooled analysis (2025)
-            · Tamime &amp; Robinson, "Tamime and Robinson's Yoghurt" (2007)
+            Tamime &amp; Robinson, "Tamime and Robinson's Yoghurt" (2007)
           </Text>
         </View>
       )}
