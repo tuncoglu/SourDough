@@ -60,7 +60,7 @@ describe('acidBalanceVerdict', () => {
 
 describe('advice copy', () => {
   const base = (vegId: string) =>
-    lactoAdvice('brine', 2.5, 22, 8, 'metric', findVeg(vegId).name, { min: 1.5, max: 3.5 }, 'whole', 'whole',
+    lactoAdvice('brine', 2.5, 22, 'metric', findVeg(vegId).name, { min: 1.5, max: 3.5 }, 'whole', 'whole',
       acidBalanceVerdict(findVeg(vegId)));
 
   it('tells the user a limited vegetable will not fully sour, and why', () => {
@@ -69,10 +69,11 @@ describe('advice copy', () => {
     expect(text).toMatch(/91% of the acid/);
     expect(text).toContain('pH 4.3');
     // The mechanism must be right: it runs OUT of sugar, which is why time
-    // cannot fix it — and it is a quality limit, not a safety one.
+    // cannot fix it. It also stops close to the limit, so it needs a real
+    // measurement rather than being called safe.
     expect(text).toContain('runs out of sugar');
     expect(text).toContain('no amount of extra time fixes it');
-    expect(text).toMatch(/Safe \(below 4\.6\)/);
+    expect(text).toContain('close to the 4.6 limit');
   });
 
   it('says nothing vegetable-specific for an unmeasured vegetable', () => {
@@ -85,8 +86,8 @@ describe('advice copy', () => {
   });
 
   it('keeps the measured ceiling consistent with the app thresholds', () => {
-    // Broccoli's 4.3 sits above the 4.0 "stable" target but below 4.6 safety —
-    // which is exactly why the copy says "milder", not "unsafe".
+    // Broccoli's 4.3 sits above the 4.0 "fully sour" level but below the 4.6
+    // limit — which is why the copy says "milder" and "check with a meter".
     expect(acidBalanceVerdict(findVeg('broccoli')).measuredEndPH!).toBeGreaterThan(TARGET_PH);
     expect(acidBalanceVerdict(findVeg('broccoli')).measuredEndPH!).toBeLessThan(SAFETY_PH);
   });
@@ -110,7 +111,7 @@ describe('mixes', () => {
   });
 
   it('does not print "pH undefined" when the endpoint is unmeasured', () => {
-    const tips = lactoAdvice('brine', 2.5, 22, 8, 'metric', 'Broccoli + Cabbage', { min: 1.5, max: 3.5 },
+    const tips = lactoAdvice('brine', 2.5, 22, 'metric', 'Broccoli + Cabbage', { min: 1.5, max: 3.5 },
       'chunks', 'chunks', { acidLimited: true, aceticTrap: false, unknown: false, ratio: 0.8 }, false, false).join(' ');
     expect(tips).toContain('will not reach full sourness');
     expect(tips).not.toContain('undefined');

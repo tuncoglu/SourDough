@@ -18,7 +18,7 @@ import {
   toGoogleDateTime,
   FermentCalendarInput,
 } from '../src/lib/calendar';
-import { buildLactoTimeline, estimateFermentTiming } from '../src/lib/lactoCalculations';
+import { buildLactoTimeline, estimateFermentTiming, PH_CHECK_TEXT } from '../src/lib/lactoCalculations';
 
 /** 2025-09-03 (a Wednesday) — day 0 for every test. */
 const START = new Date(2025, 8, 3, 14, 30);
@@ -162,7 +162,7 @@ describe('buildFermentEvent', () => {
     expect(event.start.getDate()).toBe(13); // 3 Sep + 10 days
     expect(event.end.getDate()).toBe(14); // all-day end is exclusive
     expect(event.title).toContain('Hot Sauce / Pepper Mash');
-    expect(event.title.toLowerCase()).toContain('ready');
+    expect(event.title).toContain('likely sour');
   });
 
   it('uses the taste-check day for the taste event', () => {
@@ -196,12 +196,11 @@ describe('buildFermentEvent', () => {
     expect(details).toContain('21°C');
     expect(details).toContain('Day 0 (Wed 3 Sep)');
     expect(details).toContain('Day 10 (Sat 13 Sep)');
-    expect(details).toContain('taste from day 7');
-    expect(details).toContain('pH drops below 4.6');
-    // The two clocks must both be stated: ready/safe vs still-souring.
-    expect(details).toContain('Ready to refrigerate around day 10');
-    expect(details).toContain('keeps');
-    expect(details).toContain('souring after that');
+    expect(details).toContain('Likely sour around day 10');
+    expect(details).toContain('Test the pH and taste from day 7');
+    // The date is about taste. Only the pH says it is safe.
+    expect(details).toContain(PH_CHECK_TEXT);
+    expect(details).not.toMatch(/safe and ready/);
     expect(details).toContain('From Dough & Ferment Calculators');
   });
 

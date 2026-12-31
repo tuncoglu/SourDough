@@ -381,21 +381,24 @@ export default function FermentsScreen() {
     <View style={styles.results}>
       <LactoResultCard results={calc.results} method={calc.method} />
       <LactoTimeline timeline={calc.timeline} results={calc.results} timing={calc.timing} />
-      <AddToCalendarCard
-        presetName={calc.presetName}
-        presetEmoji={calc.presetEmoji}
-        vegName={calc.veg.name}
-        method={calc.method}
-        vegWeightG={calc.isMultiVeg ? calc.totalMixGrams : parseFloat(calc.vegWeight) || 0}
-        waterG={calc.method === 'brine' ? parseFloat(calc.waterAmount) || 0 : 0}
-        saltG={calc.results.saltGrams}
-        saltPct={parseFloat(calc.saltPct) || 0}
-        saltLabel={calc.results.saltLabel}
-        tempC={calc.effectiveTemp}
-        results={calc.results}
-        timeline={calc.timeline}
-        timing={calc.timing}
-      />
+      {/* No date to put in a calendar when the jar is too cold or too warm. */}
+      {!calc.timing?.stalled && (
+        <AddToCalendarCard
+          presetName={calc.presetName}
+          presetEmoji={calc.presetEmoji}
+          vegName={calc.veg.name}
+          method={calc.method}
+          vegWeightG={calc.isMultiVeg ? calc.totalMixGrams : parseFloat(calc.vegWeight) || 0}
+          waterG={calc.method === 'brine' ? parseFloat(calc.waterAmount) || 0 : 0}
+          saltG={calc.results.saltGrams}
+          saltPct={parseFloat(calc.saltPct) || 0}
+          saltLabel={calc.results.saltLabel}
+          tempC={calc.effectiveTemp}
+          results={calc.results}
+          timeline={calc.timeline}
+          timing={calc.timing}
+        />
+      )}
       <LactoAdvice
         advice={calc.advice}
         tips={calc.tips}

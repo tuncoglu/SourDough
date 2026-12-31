@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { FermentMethod, FermentPreset, LactoDayPoint } from '@sourdough/calc/models/types';
 import type { VegCombo } from '@sourdough/calc/data/fermentPresets';
 import type { LactoPlanReady } from '@sourdough/calc/lib/lactoPlan';
-import { FINAL_PH, SAFETY_PH, TARGET_PH, readinessPH } from '@sourdough/calc/lib/lactoCalculations';
+import { SAFETY_PH } from '@sourdough/calc/lib/lactoCalculations';
 import {
   addDays,
   buildFermentCalendarUrl,
@@ -58,62 +58,60 @@ export function TimelineCard({ plan, timeline, units }: { plan: LactoPlanReady; 
       {timing.stalled ? (
         <Note kind="warn">
           <p>
-            <strong>{timing.stallReason === 'hot' ? 'Too warm for lactic acid bacteria' : 'Too cold to ferment'}</strong>
+            <strong>{timing.stallReason === 'hot' ? 'Too warm for lactic acid bacteria' : 'Too cold to give a date'}</strong>
           </p>
           <p className="hint">
             {timing.stallReason === 'hot'
               ? `At ${formatTemp(timing.tempC, units, 0)} the bacteria that sour your vegetables are inhibited, and spoilage organisms take over instead. Move the jar somewhere below ${formatTemp(30, units, 0)}.`
-              : `At ${formatTemp(timing.tempC, units, 0)} they are effectively dormant, so this jar will not sour in any useful time: cold is how you stop a ferment. Move it somewhere ${formatTemp(18, units, 0)} to ${formatTemp(24, units, 0)}, or leave it cold for a very slow, very gradual change.`}
+              : `At ${formatTemp(timing.tempC, units, 0)} a jar sours very slowly. Some, such as kimchi, still turn sour over several weeks; others barely change. Move it somewhere ${formatTemp(18, units, 0)} to ${formatTemp(24, units, 0)} for a normal schedule.`}
           </p>
         </Note>
       ) : (
         <p style={{ margin: 0 }}>
-          Ready to refrigerate in about <strong style={{ color: 'var(--brand)' }}>{r.estimatedDays} days</strong>. Taste from day{' '}
+          Likely sour in about <strong style={{ color: 'var(--brand)' }}>{r.estimatedDays} days</strong>. Test the pH and taste from day{' '}
           {Math.round(r.estimatedDaysMin)}; leave it past day {Math.round(r.estimatedDaysMax)} for a deeper sour.
         </p>
       )}
 
-      <div className="factors">
-        <p className="ft">
-          Recipe baseline {timing.referenceDays} days at {formatTemp(REFERENCE_TEMP_C, units, 0)}
-        </p>
-        {timing.factors.map((f) => (
-          <div className="fr" key={f.id} title={f.detail}>
-            <span>{f.label}</span>
-            <strong>{f.daysDelta ? `${f.daysDelta.toFixed(1)} d` : `×${f.factor.toFixed(2)}`}</strong>
+      {/* A stalled jar has no schedule, and its multiplier is meaningless. */}
+      {!timing.stalled && (
+        <>
+          <div className="factors">
+            <p className="ft">
+              Recipe baseline {timing.referenceDays} days at {formatTemp(REFERENCE_TEMP_C, units, 0)}
+            </p>
+            {timing.factors.map((f) => (
+              <div className="fr" key={f.id} title={f.detail}>
+                <span>{f.label}</span>
+                <strong>{f.daysDelta ? `${f.daysDelta.toFixed(1)} d` : `×${f.factor.toFixed(2)}`}</strong>
+              </div>
+            ))}
           </div>
-        ))}
-      </div>
-      <p className="hint">Only the adjustments that move the estimate are listed. Anything at the recipe’s own setting adds nothing.</p>
+          <p className="hint">Only the adjustments that move the estimate are listed. Anything at the recipe’s own setting adds nothing.</p>
 
-      <ol style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
-        {timeline.map((p, i) => {
-          const last = i === timeline.length - 1;
-          return (
-            <li className="pt" key={`${p.day}-${p.label}`}>
-              <div className="dotcol">
-                <span className={last ? 'dot last' : 'dot'} />
-                {!last && <span className="vline" />}
-              </div>
-              <div className="ptc" style={last ? { paddingBottom: 0 } : undefined}>
-                <strong>{p.label}</strong>
-                <span>{p.description}</span>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
+          <ol style={{ listStyle: 'none', margin: '12px 0 0', padding: 0 }}>
+            {timeline.map((p, i) => {
+              const last = i === timeline.length - 1;
+              return (
+                <li className="pt" key={`${p.day}-${p.label}`}>
+                  <div className="dotcol">
+                    <span className={last ? 'dot last' : 'dot'} />
+                    {!last && <span className="vline" />}
+                  </div>
+                  <div className="ptc" style={last ? { paddingBottom: 0 } : undefined}>
+                    <strong>{p.label}</strong>
+                    <span>{p.description}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
 
-      <p className="hint" style={{ marginTop: 12 }}>
-        Two dates, not one. The figure above is when it is safe (below pH {SAFETY_PH}) and good to eat. It keeps souring after
-        that, in the jar and slowly in the fridge, so leave it longer for a sharper, more complex ferment.
-      </p>
       <div className="precision">
         <p>
-          <strong>Safe below pH {SAFETY_PH.toFixed(1)}</strong> · Stable below {TARGET_PH.toFixed(1)} · Final ≈ {FINAL_PH.toFixed(1)}
-        </p>
-        <p>
-          At {formatTemp(timing.tempC, units, 0)} it tastes ready around pH {readinessPH(timing.tempC).toFixed(1)}. Fridge when you like it.
+          <strong>Safe means pH {SAFETY_PH.toFixed(1)} or lower, not a date.</strong> How to test it is under Tips and safety.
         </p>
       </div>
     </section>
@@ -171,17 +169,17 @@ export function CalendarCard(p: CalendarProps) {
     <section className="card" aria-labelledby="cal-h">
       <h2 id="cal-h">Google Calendar</h2>
       <p className="hint" style={{ marginTop: -4 }}>
-        Starting today. Ready on day {readyDay}, {formatEventDate(readyDate)}.
+        Starting today. Likely sour on day {readyDay}, {formatEventDate(readyDate)}.
       </p>
       <a className="btn btn-primary" href={link('ready')} target="_blank" rel="noopener noreferrer">
-        Add the ready day
+        Add the likely sour day
         <small>
           day {readyDay} · {formatEventDate(readyDate)}
         </small>
       </a>
       <div className="row">
         <a className="btn" href={link('taste')} target="_blank" rel="noopener noreferrer">
-          Taste check
+          pH and taste check
           <small>
             day {tasteDay} · {formatEventDate(tasteDate)}
           </small>
@@ -201,7 +199,7 @@ export function CalendarCard(p: CalendarProps) {
 type Taste = 'mild' | 'ready' | 'sharp';
 const TASTES: Array<{ id: Taste; label: string; sub: string }> = [
   { id: 'mild', label: 'Mild, still raw-tasting', sub: 'Not sour yet' },
-  { id: 'ready', label: 'Tangy and pleasantly sour', sub: 'Ready' },
+  { id: 'ready', label: 'Tangy and pleasantly sour', sub: 'Test the pH' },
   { id: 'sharp', label: 'Very sharp', sub: 'Fully soured' },
 ];
 
@@ -222,7 +220,7 @@ export function TasteCheck() {
       </div>
       {taste === 'ready' && (
         <div className="advice advice-ready" role="status">
-          <strong>Ready.</strong> Move it to the fridge when you like it. It keeps souring slowly in the cold.
+          <strong>Test the pH.</strong> At {SAFETY_PH} or lower, move it to the fridge when you like it. It keeps souring slowly in the cold.
         </div>
       )}
       {taste === 'mild' && (
@@ -232,7 +230,7 @@ export function TasteCheck() {
       )}
       {taste === 'sharp' && (
         <div className="advice advice-ready" role="status">
-          <strong>Fully soured.</strong> Fridge it now to hold it there. Next time you can stop sooner for a milder ferment.
+          <strong>Fully soured.</strong> Test the pH once, then fridge it to hold it there. Next time you can stop sooner for a milder ferment.
         </div>
       )}
     </fieldset>
@@ -312,7 +310,8 @@ export function ScienceCard({ preset, combo, researchNote }: { preset: FermentPr
         temperature, salt, water hardness, vegetables, cut size and starter. Each adjustment is listed above with its
         multiplier. The temperature effect follows a cardinal-temperature curve for lactic acid bacteria; the vegetable speed
         factors are rules of thumb, not measurements, and the range around the date (Taste from… to past…) carries that
-        uncertainty. Your own jar, tasted, is the best guide.
+        uncertainty. Published measurements differ from this estimate by up to four times for some vegetables, so your own jar,
+        tested and tasted, is the best guide.
       </p>
     </details>
   );
