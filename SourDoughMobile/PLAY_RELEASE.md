@@ -25,8 +25,7 @@ package; a draft release goes up with `play-upload.sh`.
 | Live | 2026-10-31: build 4 (3.0.1) passed review and is **Active in production**, 178 countries/regions. Play then flagged "DEX code optimisation is below our threshold" (obfuscation 1%, needs 25%+): the release build had R8 and resource shrinking off. `plugins/withAndroidMinify.js` (in `app.json`) now sets `android.enableMinifyInReleaseBuilds` and `android.enableShrinkResourcesInReleaseBuilds`; the bundle carries `proguard.map` (Play reads it for crash deobfuscation, no separate upload). Build 5 (3.0.2, versionCode 5) is on the INTERNAL track only; not run on a device yet (no phone connected, emulator crashes). Install it from internal testing and check the bar, More, location and the starter log before promoting it to production |
 | Build 5 | 2026-10-31: tested on the phone by the user ("works fine"), then pointed at production with `~/.config/play-publisher/play-production.sh com.sourdough.optimizer 5 3.0.2 "<notes>"` (full rollout, notes replaced) and sent for review by Play. Waiting on Google; build 4 stays live until it passes |
 | Build 6 | 2026-12-24: 3.0.3 drops ACCESS_FINE_LOCATION (weather and water hardness need only a fix within a few km). Play wants a location declaration for precise location by **28 Jan 2027** or it blocks updates, so build 6 must replace build 5 in production before then. Same day: internal testing, checked on a phone by the user, then pointed at production (run 51659638972) and **live** the same evening (178 countries). Location declaration no longer asked for. Precise location unticked in Data safety, submitted for review 2026-12-24. App-level trader status (applies) published 2026-12-24 |
-| Next build (not built yet) | 2026-12-31: the health claims in the yogurt and vegetable ferment sections are removed in the code (one misread a colorectal cancer study). The build will also carry the new bread rise model, so try the bread times on a phone before production. Users keep seeing them until a new build is released; `app.json` still has versionCode 6, so bump it first. |
-| Next build: ferments | 2026-12-31: the vegetable ferment texts no longer give a "safe" date or a "tastes ready around pH 4.7" figure; safety is a measured pH of 4.6 or lower. A jar that is too cold or too warm gets no schedule and no calendar buttons, and a hot forecast is no longer read as a cool one. Live on the web, but app users keep the old texts until a new build is released |
+| Build 7 | 2026-12-31: 3.1.0, for **internal testing only** until the owner has tried it on a phone. New bread rise model (dough warms to the room, salt and fat count, no time for a dough kept too hot): check the bread times. Health claims removed from yogurt and vegetable ferments (one misread a colorectal cancer study). Vegetable ferments no longer give a "safe" date or a "tastes ready around pH 4.7" figure; safety is a measured pH of 4.6 or lower. A jar too cold or too warm gets no schedule and no calendar buttons, and a hot forecast is no longer read as a cool one. Screens checked in the web export, not on a device |
 
 ## Builds
 
@@ -38,7 +37,7 @@ environment on `main`). Every run waits for the owner's approval in the `product
 
 - `status`: read-only list of tracks and releases. Use it first to check the setup.
 - `upload-internal`: builds the bundle and uploads it to the internal track. Bump
-  `android.versionCode` in `app.json` (now 6) first; Play rejects a reused code.
+  `android.versionCode` in `app.json` (now 7) first; Play rejects a reused code.
 - `promote-production`: points production at a versionCode that's already uploaded, with optional
   en-GB notes. Test the build from internal testing first.
 
