@@ -31,8 +31,8 @@ Source: Gänzle, Ehmann & Hammes 1998, *Appl. Environ. Microbiol.* 64:2616, Tabl
 - They measured growth rate in broth, for one yeast (*C. milleri*) and the bacterium *L. sanfranciscensis*. That is not gas and not rise. Acid, salt and alcohol also change growth in a real dough, and the model leaves those out. The authors themselves ask for validation in dough.
 - Below 26 °C the paper found that yeast and bacterium respond to temperature in the same way, so how the two are averaged matters little there. Above it, the choice matters a lot.
 - `b` and `c` are from the paper's model 1a, which used a maximum of 36 °C for the yeast. The code's 35.9 °C is the model 1b estimate. The difference is negligible.
-- **Hot end (above about 34 °C): do not trust the times.** Past 35.9 °C the yeast term is zero and only the bacterium is left, so the pace falls to 0.50 at 36 °C, 0.28 at 38 °C and 0.05 at 40 °C. The long but finite times that gives (14 h at 38 °C, 83 h at 40 °C) come from the formula, not from evidence.
-- At 41 °C neither curve grows, so the model gives no time. That means "no growth in this model", not "no dough rises at 41 °C": baker's yeast tolerates more heat than *C. milleri*.
+- **Hot end: no time above 35 °C.** Past 35.9 °C the yeast term is zero and only the bacterium is left, and the hours that gives (14 h at 38 °C, 83 h at 40 °C) come from the formula, not from evidence. So a dough that the room keeps above 35 °C, or takes above it before it is done, gets no time. That means "no figure to trust", not "no dough rises there": baker's yeast tolerates more heat than *C. milleri*. Between about 30 and 35 °C a time is given, but it is less certain.
+- A dough mixed hotter than 35 °C in a cooler room does get a time, because it cools. While it is above 41 °C it does no work. Above 45 °C it gets none: some of the yeast may be dying, and no figure for how much was found. The 45 °C is a **judgement**.
 - **Cold end (below about 10 °C): rough.** The authors call model 1a a poor estimate near the minimum temperature. Their model 1b puts the yeast's minimum at 8 °C and the bacterium's at 3 °C. The model's 4 °C pace is 5 % of its 22 °C pace. The starter model's fridge factor (6 %) is a separate hard-coded number and does not confirm it.
 - Between 20 and 26 °C the pace rises 1.88 times, against 1.73 times for the ×2.5 per 10 °C rule it replaced. Being close to an old rule of thumb is not validation.
 
@@ -56,11 +56,6 @@ Mousia et al. 2007 saw no significant effect of fat on when gas retention is los
 
 ## Not modelled
 Gas retention, gluten strength, acidity, over-proofing, a lag before the starter gets going, heat from mixing, and the dough's centre warming later than its edge. Very salty, very fatty and gluten-free doughs are the furthest from the evidence.
-
-## Known faults in the code
-- A dough mixed at 41 °C or more gets no time even when the room would soon cool it.
-- A cool dough in a room at 41 °C or more usually gets no time either, even though it would rise for a while first.
-- The 36 to 41 °C times described above.
 
 ## Would settle the most
 1. Logged real loaves: room, water and dough temperature, weights, time to ready.

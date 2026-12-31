@@ -8,6 +8,7 @@
  * app runs the same rules. No React, storage or network.
  */
 import type { FlourEntry, StarterFeeding, UnitSystem, WaterHardness } from '../models/types';
+import { STALL_TEMP_BREAD } from './calculations';
 import { formatTemp } from './unitConversion';
 import { findFlour } from './flourSearch';
 import { buildBlendFromRows } from './blendUtils';
@@ -194,9 +195,9 @@ export interface BreadPlan {
   checkAt: Date | null;
 }
 
-/** What to tell the person when their dough is too hot to rise at all. Shared by the phone and web screens. */
+/** What to tell the person when their dough is too hot to give a time for. Shared by the phone and web screens. */
 export function tooHotNote(doughTempC: number, unitSystem: UnitSystem): string {
-  return `At ${formatTemp(doughTempC, unitSystem, 0)} the dough is too hot for the yeast to work, so there is no rise time to give. Cool the water or the room, or use a cooler spot, and the estimate returns.`;
+  return `At ${formatTemp(doughTempC, unitSystem, 0)} the dough is too hot to give a time you could trust: sourdough yeast hardly works above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. Cool the water or the room, or use a cooler spot, and the estimate returns.`;
 }
 
 const HOUR = 3_600_000;

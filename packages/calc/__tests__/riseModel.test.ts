@@ -19,7 +19,7 @@ describe('temperature, from Gänzle et al. 1998', () => {
     }
   });
 
-  it('puts the fridge near 5 % of a 22 °C kitchen, as the starter model does (6 %)', () => {
+  it('puts the fridge near 5 % of a 22 °C kitchen', () => {
     const ratio = tempRateMultiplier(4) / tempRateMultiplier(22);
     expect(ratio).toBeGreaterThan(0.04);
     expect(ratio).toBeLessThan(0.07);

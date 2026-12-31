@@ -115,16 +115,25 @@ function growth({ tMax, b, c }: GrowthCurve, temp: number): number {
 /** Dough temperature (°C) at which the rise is fastest: the top of tempRateMultiplier. */
 export const MAX_EFFECTIVE_TEMP_BREAD = 28.6;
 
-/** Dough temperature (°C) at and above which neither curve grows, so no time is given. Not proof that no dough rises there. */
-export const STALL_TEMP_BREAD = LACTIC.tMax;
+/**
+ * Hottest dough (°C) a time is given for. The yeast curve ends at 35.9 °C; past it only the
+ * bacterium's is left, and the hours it gives are not credible. Not proof that no dough rises there.
+ */
+export const STALL_TEMP_BREAD = 35;
+
+/**
+ * Hottest mix (°C) that still gets a time in a cooler room, because it soon cools. A judgement:
+ * past this some of the yeast may be dying, and no figure for how much was found.
+ */
+export const MAX_MIX_TEMP_BREAD = 45;
 
 /**
  * Rate multiplier relative to 26 °C: the mean of the measured yeast and lactic curves.
  *
  * Measured growth is used as a stand-in for the speed of the rise, and the plain mean of the two is
  * a judgement: a starter whose yeast is Saccharomyces copes better with heat than C. milleri. Above
- * 28.6 °C it falls instead of climbing. From about 36 °C only the bacterium's curve is left, so the
- * long times between there and 41 °C come from the formula, not from evidence.
+ * 28.6 °C it falls instead of climbing. From about 36 °C only the bacterium's curve is left: that
+ * part is only used while a hot mix cools down (see STALL_TEMP_BREAD).
  */
 export function tempRateMultiplier(temp: number): number {
   return (growth(YEAST, temp) / growth(YEAST, T_BASE) + growth(LACTIC, temp) / growth(LACTIC, T_BASE)) / 2;
@@ -143,24 +152,26 @@ export const warmingHours = (doughGrams: number): number =>
 
 /**
  * How long until the dough has done `workHours` (hours of rise at 26 °C), starting at `startC` and
- * drifting to `roomC`. Infinity if it gets too hot to ferment first.
+ * drifting to `roomC`. Infinity if the mix is hotter than MAX_MIX_TEMP_BREAD, or if the room keeps or
+ * takes the dough above STALL_TEMP_BREAD before it is done. A hot mix in a cooler room cools and rises.
  */
 export function hoursToRise(workHours: number, startC: number, roomC: number = startC, doughGrams: number = 1000): number {
-  if (startC >= STALL_TEMP_BREAD) return Infinity;
+  if (startC > MAX_MIX_TEMP_BREAD) return Infinity;
+  const hotRoom = roomC > STALL_TEMP_BREAD;
   const tau = warmingHours(doughGrams);
   const step = 0.05;
   let left = workHours;
   let hours = 0;
   // After six time constants the dough is at room temperature, and the rest is a division.
   while (hours < 6 * tau) {
-    const rate = tempRateMultiplier(roomC + (startC - roomC) * Math.exp(-(hours + step / 2) / tau));
-    if (rate === 0) return Infinity;
+    const temp = roomC + (startC - roomC) * Math.exp(-(hours + step / 2) / tau);
+    if (hotRoom && temp > STALL_TEMP_BREAD) return Infinity;
+    const rate = tempRateMultiplier(temp);
     if (rate * step >= left) return hours + left / rate;
     left -= rate * step;
     hours += step;
   }
-  const rate = tempRateMultiplier(roomC);
-  return rate === 0 ? Infinity : hours + left / rate;
+  return hotRoom ? Infinity : hours + left / tempRateMultiplier(roomC);
 }
 
 // Flour ferment factors, blend utilities, and protein calculation
@@ -347,12 +358,12 @@ export function estimateFermentation(
   const roomTempC = dough.roomTempC ?? fdt;
   const risen = hoursToRise(baseHours, fdt, roomTempC, dough.grams);
 
-  // Too hot for the yeast: no useful rise, so no time (not the old "2 h").
+  // Too hot to give a time that can be trusted.
   if (risen === Infinity) {
     return {
       hours: Infinity,
       exactHours: Infinity,
-      note: `Dough at ${formatTemp(Math.max(fdt, roomTempC), unitSystem, 1)} is too hot for the yeast to work: fermentation stalls above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. Use cooler water or a cooler room.`,
+      note: `Dough at ${formatTemp(Math.max(fdt, roomTempC), unitSystem, 1)} is too hot to give a time: sourdough yeast hardly works above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. Use cooler water or a cooler room.`,
       stalled: true,
     };
   }
@@ -483,10 +494,10 @@ export function fermentAdvice(
   if (fdt < 21 && inoculationPct < 30) {
     advice.push('   💡 Your dough starts cool. The estimate lets it drift to room temperature over the first few hours; warmer water shortens the rise.');
   }
-  if (fdt >= STALL_TEMP_BREAD) {
-    advice.push(`   🔥 Too hot: above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)} the yeast stalls and starts to die, so no rise time is given. Cool the water or the room.`);
+  if (fdt > STALL_TEMP_BREAD) {
+    advice.push(`   🔥 Too hot: sourdough yeast hardly works above about ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. Cool the water or the room.`);
   } else if (fdt > 32) {
-    advice.push(`   🔥 Above about ${formatTemp(MAX_EFFECTIVE_TEMP_BREAD, unitSystem, 0)} the rise slows down again, and it stalls near ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. The estimate slows accordingly, but a dough this hot will struggle. Cool the water next time.`);
+    advice.push(`   🔥 Above about ${formatTemp(MAX_EFFECTIVE_TEMP_BREAD, unitSystem, 0)} the rise slows down again, and no time is given for a dough that stays above ${formatTemp(STALL_TEMP_BREAD, unitSystem, 0)}. The estimate slows accordingly, but a dough this hot will struggle. Cool the water next time.`);
   }
   return advice;
 }
